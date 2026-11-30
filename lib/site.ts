@@ -1,13 +1,18 @@
 export const SITE_CONFIG = {
   name: "Hingeout",
-  tagline: "Curated tech jobs and upcoming builder products.",
+  tagline: "Weekly ranked AI builds & early-career tech jobs.",
   description:
-    "Discover curated engineering, design, and product roles across remote and hybrid teams—plus upcoming tools from Hingeout.",
+    "Discover and showcase the best things students and builders create with AI—ranked weekly, paired with curated early-career tech jobs.",
   url: "https://hingeout.dev",
   waitlistMailto:
     "mailto:hello@hingeout.dev?subject=Hingeout%20Products%20Waitlist&body=Please%20add%20me%20to%20the%20Hingeout%20early%20access%20waitlist.",
   contactEmail: "hello@hingeout.dev",
   twitterHandle: "@hingeout",
+  socials: {
+    x: "https://x.com/hingeout",
+    github: "https://github.com/hingeout",
+    linkedin: "https://www.linkedin.com/company/hingeout",
+  },
 } as const;
 
 export function getCanonicalUrl(path: string): string {
