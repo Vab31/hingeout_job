@@ -7,9 +7,9 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
 const navLinks = [
-  { href: "/", label: "Home" },
+  { href: "/#about", label: "About" },
   { href: "/jobs", label: "Jobs" },
-  { href: "/#products", label: "Products" },
+  { href: "/#early-access", label: "Early Access" },
 ];
 
 const emptySubscribe = () => () => {};
@@ -53,7 +53,6 @@ export function Navbar() {
   };
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
     if (href === "/jobs") return pathname === "/jobs" || pathname.startsWith("/jobs/");
     return false;
   };
@@ -85,7 +84,7 @@ export function Navbar() {
                   <Link
                     href={link.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative inline-flex min-h-10 items-center rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                    className={`inline-flex min-h-10 items-center rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
                       active
                         ? "bg-slate-800/80 text-sky-300 underline decoration-sky-400 decoration-2 underline-offset-8"
                         : "text-slate-300 hover:bg-slate-800/50 hover:text-slate-100"
@@ -99,10 +98,10 @@ export function Navbar() {
           </ul>
 
           <Link
-            href="/#waitlist"
-            className="hidden min-h-10 items-center rounded-lg border border-sky-400/35 bg-sky-500/10 px-3.5 py-2 text-sm font-medium text-sky-300 transition-colors hover:border-sky-400/60 hover:bg-sky-500/20 md:inline-flex"
+            href="/#early-access"
+            className="hidden min-h-10 items-center rounded-xl bg-sky-400 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300 md:inline-flex"
           >
-            Join waitlist
+            Get early access
           </Link>
 
           <button
@@ -160,11 +159,11 @@ export function Navbar() {
               })}
               <li className="pt-1">
                 <Link
-                  href="/#waitlist"
+                  href="/#early-access"
                   onClick={closeMobileMenu}
-                  className="flex min-h-11 items-center justify-center rounded-xl border border-sky-400/35 bg-sky-500/15 px-4 py-2.5 text-sm font-semibold text-sky-300 transition-colors hover:bg-sky-500/25"
+                  className="flex min-h-11 items-center justify-center rounded-xl bg-sky-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300"
                 >
-                  Join the waitlist
+                  Get early access
                 </Link>
               </li>
             </ul>

@@ -21,7 +21,7 @@ export function JobCard({ job }: JobCardProps) {
               {job.type}
             </span>
             {expired ? (
-              <span className="inline-flex items-center rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+              <span className="inline-flex items-center rounded-full border border-slate-600 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300">
                 Closed
               </span>
             ) : null}
@@ -56,9 +56,7 @@ export function JobCard({ job }: JobCardProps) {
         </div>
 
         {job.salary ? (
-          <p className="mt-3 text-sm font-medium text-emerald-300/95">
-            {job.salary}
-          </p>
+          <p className="mt-3 text-sm font-medium text-slate-200">{job.salary}</p>
         ) : null}
       </div>
 
