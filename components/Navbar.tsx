@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,15 +12,17 @@ const navLinks = [
   { href: "/#products", label: "Products" },
 ];
 
+const emptySubscribe = () => () => {};
+
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [supportsPopover, setSupportsPopover] = useState(true);
   const popoverRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setSupportsPopover(Object.hasOwn(HTMLElement.prototype, "popover"));
-  }, []);
+  const supportsPopover = useSyncExternalStore(
+    emptySubscribe,
+    () => Object.hasOwn(HTMLElement.prototype, "popover"),
+    () => true
+  );
 
   useEffect(() => {
     const el = popoverRef.current;
@@ -36,7 +38,6 @@ export function Navbar() {
   }, [supportsPopover]);
 
   useEffect(() => {
-    setMobileOpen(false);
     const el = popoverRef.current as (HTMLDivElement & { hidePopover?: () => void }) | null;
     if (el && supportsPopover && el.matches(":popover-open")) {
       el.hidePopover?.();
