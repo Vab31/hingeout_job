@@ -362,10 +362,10 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
               roles or join the waitlist on the home page.
             </p>
             <Link
-              href="/#waitlist"
+              href="/#early-access"
               className="mt-4 inline-flex min-h-10 items-center text-xs font-semibold text-sky-300 transition-colors hover:text-sky-200"
             >
-              Join product waitlist →
+              Get early access →
             </Link>
           </aside>
         </FadeIn>
