@@ -1,0 +1,189 @@
+export type WorkMode = "Remote" | "Hybrid" | "On-site";
+
+export type JobType = "Full-time" | "Contract" | "Part-time" | "Internship";
+
+export type JobLevel =
+  | "Junior"
+  | "Mid-level"
+  | "Senior"
+  | "Staff"
+  | "Lead"
+  | "Founding";
+
+export interface Job {
+  slug: string;
+  title: string;
+  company: string;
+  location: string;
+  workMode: WorkMode;
+  type: JobType;
+  level: JobLevel;
+  salary?: string;
+  description: string;
+  requirements: string[];
+  applyUrl: string;
+  postedAt: string; // ISO date string: YYYY-MM-DD
+  expiresAt?: string; // Optional ISO date string: YYYY-MM-DD
+}
+
+/**
+ * Add a new job by appending one object to this array.
+ * Pages, sitemap, JSON-LD, and Open Graph images update automatically at build time.
+ */
+export const jobs: Job[] = [
+  {
+    slug: "senior-frontend-engineer-linear-craft",
+    title: "Senior Frontend Engineer (Design Systems)",
+    company: "Northstar Labs",
+    location: "San Francisco, CA / US Remote",
+    workMode: "Remote",
+    type: "Full-time",
+    level: "Senior",
+    salary: "$175,000 – $215,000 + equity",
+    description:
+      "Lead the architecture of Northstar's zero-latency collaborative workspace UI. You will own our accessible component primitives, keyboard-first command surfaces, and WebGL-free canvas performance across desktop and web.",
+    requirements: [
+      "5+ years shipping production TypeScript and React / Next.js applications",
+      "Deep command of semantic HTML, WAI-ARIA patterns, and CSS layout systems",
+      "Track record optimizing Core Web Vitals (INP, CLS, LCP) on dense interactive UIs",
+      "Strong product taste and comfort partnering directly with founders and designers",
+    ],
+    applyUrl: "https://example.com/careers/northstar-senior-frontend",
+    postedAt: "2026-11-26",
+    expiresAt: "2027-01-15",
+  },
+  {
+    slug: "founding-product-engineer-kinetic",
+    title: "Founding Product Engineer",
+    company: "Kinetic AI",
+    location: "New York, NY",
+    workMode: "Hybrid",
+    type: "Full-time",
+    level: "Founding",
+    salary: "$160,000 – $195,000 + 1.0% equity",
+    description:
+      "Join a four-person seed team building developer observability for real-time voice and agent workflows. You will ship end-to-end features weekly from customer calls straight into production.",
+    requirements: [
+      "Experience building full-stack TypeScript web products with Next.js App Router",
+      "Ability to turn ambiguous customer workflows into crisp, fast interfaces",
+      "Familiarity with streaming APIs, telemetry pipelines, and PostgreSQL",
+      "Bias for shipping small, measurable increments with high engineering rigor",
+    ],
+    applyUrl: "https://example.com/careers/kinetic-founding-engineer",
+    postedAt: "2026-11-22",
+    expiresAt: "2027-01-10",
+  },
+  {
+    slug: "staff-platform-engineer-arc-cloud",
+    title: "Staff Platform Engineer (Edge Runtime)",
+    company: "Arc Cloud",
+    location: "London, UK / EMEA",
+    workMode: "Remote",
+    type: "Full-time",
+    level: "Staff",
+    salary: "£125,000 – £150,000",
+    description:
+      "Design and harden multi-region container scheduling and cold-start optimization for Arc's globally distributed compute mesh. Work closely with runtime maintainers and enterprise infrastructure teams.",
+    requirements: [
+      "7+ years building distributed systems, proxies, or developer platforms in Go or Rust",
+      "Deep knowledge of Linux namespaces, cgroups, eBPF, or Firecracker microVMs",
+      "Experience leading technical RFCs and mentoring senior infrastructure engineers",
+      "Clear written communication across async, distributed engineering teams",
+    ],
+    applyUrl: "https://example.com/careers/arc-staff-platform",
+    postedAt: "2026-11-18",
+    expiresAt: "2026-12-31",
+  },
+  {
+    slug: "growth-seo-engineer-verve",
+    title: "Technical SEO & Growth Engineer",
+    company: "Verve Commerce",
+    location: "Austin, TX",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Mid-level",
+    salary: "$130,000 – $155,000",
+    description:
+      "Own programmatic landing pages, structured data architecture, and crawl budget efficiency across millions of merchant catalog pages. Bridge engineering and organic growth to compound non-paid acquisition.",
+    requirements: [
+      "3+ years working with Next.js SSR/SSG, sitemaps, canonicals, and Schema.org JSON-LD",
+      "Fluency in log-file crawl analysis, Search Console diagnostics, and Lighthouse",
+      "Ability to build A/B testable templates without hurting page speed or semantics",
+      "Analytical mindset with SQL and event attribution experience",
+    ],
+    applyUrl: "https://example.com/careers/verve-seo-engineer",
+    postedAt: "2026-11-14",
+    expiresAt: "2026-12-28",
+  },
+  {
+    slug: "product-designer-motion-systems-loomis",
+    title: "Senior Product Designer (Interaction & Motion)",
+    company: "Loomis Studio",
+    location: "Berlin, Germany / CET",
+    workMode: "Hybrid",
+    type: "Contract",
+    level: "Senior",
+    description:
+      "Partner with our core product squad over a 6-month engagement to refine onboarding flows, interactive product tours, and a dark-mode-first component library.",
+    requirements: [
+      "Portfolio demonstrating shipped B2B SaaS or developer tools with refined micro-interactions",
+      "Fluency in Figma variables, design tokens, and prototyping with Framer Motion or CSS",
+      "Strong accessibility instincts around contrast, focus states, and reduced-motion",
+      "Available at least 30 hours/week overlapping CET business hours",
+    ],
+    applyUrl: "https://example.com/careers/loomis-product-designer",
+    postedAt: "2026-11-09",
+  },
+  {
+    slug: "backend-api-engineer-cobalt-archive",
+    title: "Backend API Engineer (Billing & Ledger)",
+    company: "Cobalt Ledger",
+    location: "Toronto, Canada",
+    workMode: "Remote",
+    type: "Part-time",
+    level: "Mid-level",
+    salary: "CAD $85/hr – $105/hr",
+    description:
+      "Help maintain double-entry ledger reconciliation workers, idempotent webhook processors, and audit-ready export endpoints for mid-market finance teams.",
+    requirements: [
+      "3+ years designing reliable REST/GraphQL APIs in TypeScript, Go, or Python",
+      "Strong grasp of database transactions, idempotency keys, and retry semantics",
+      "Experience integrating Stripe Connect or multi-currency settlement systems",
+      "Comfortable writing thorough integration tests and concise runbooks",
+    ],
+    applyUrl: "https://example.com/careers/cobalt-backend-api",
+    postedAt: "2026-10-05",
+    expiresAt: "2026-11-15",
+  },
+];
+
+export function isJobExpired(job: Job, referenceDate = new Date()): boolean {
+  if (!job.expiresAt) return false;
+  // Treat expiresAt (YYYY-MM-DD) as inclusive through the end of that UTC day.
+  const expiryEndMs = Date.parse(`${job.expiresAt}T23:59:59.999Z`);
+  if (Number.isNaN(expiryEndMs)) return false;
+  return referenceDate.getTime() > expiryEndMs;
+}
+
+export function getSortedJobs(): Job[] {
+  return [...jobs].sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+}
+
+export function getLatestJobs(limit = 4): Job[] {
+  return getSortedJobs().slice(0, limit);
+}
+
+export function getJobBySlug(slug: string): Job | undefined {
+  return jobs.find((job) => job.slug === slug);
+}
+
+export function formatJobDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsed);
+}
