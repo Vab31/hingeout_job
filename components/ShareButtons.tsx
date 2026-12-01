@@ -40,9 +40,7 @@ export function ShareButtons({ title, company, url }: ShareButtonsProps) {
   const caption = `${title} at ${company} — open role on Hingeout`;
   const captionWithUrl = `${caption}\n${url}`;
 
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(captionWithUrl)}`;
   const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
-  const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(caption)}`;
 
   const announce = (ok: boolean) => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -114,32 +112,12 @@ export function ShareButtons({ title, company, url }: ShareButtonsProps) {
 
       <div className="flex flex-wrap gap-2">
         <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-emerald-400/40 hover:text-emerald-300"
-        >
-          <span>WhatsApp</span>
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
-
-        <a
           href={linkedinUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:text-sky-300"
         >
           <span>LinkedIn</span>
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
-
-        <a
-          href={telegramUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-indigo-400/40 hover:text-indigo-300"
-        >
-          <span>Telegram</span>
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>
