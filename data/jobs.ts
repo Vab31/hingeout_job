@@ -3,6 +3,7 @@ export type WorkMode = "Remote" | "Hybrid" | "On-site";
 export type JobType = "Full-time" | "Contract" | "Part-time" | "Internship";
 
 export type JobLevel =
+  | "Fresher"
   | "Junior"
   | "Mid-level"
   | "Senior"
@@ -22,6 +23,7 @@ export interface Job {
   description: string;
   requirements: string[];
   applyUrl: string;
+  applyLinks?: Array<{ label: string; url: string }>;
   postedAt: string; // ISO date string: YYYY-MM-DD
   expiresAt?: string; // Optional ISO date string: YYYY-MM-DD
 }
@@ -31,6 +33,37 @@ export interface Job {
  * Pages, sitemap, JSON-LD, and Open Graph images update automatically at build time.
  */
 export const jobs: Job[] = [
+  {
+    slug: "hp-enterprise-financial-analyst-sales-processing-analyst-bangalore",
+    title: "Financial Analyst / Sales Processing Analyst",
+    company: "Hewlett Packard Enterprise",
+    location: "Bangalore, India",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Fresher",
+    description:
+      "Hewlett Packard Enterprise (HPE) Off Campus Drive 2026 is hiring freshers (0–2 years experience) for Financial Analyst and Sales Processing Analyst roles in Bangalore. In the Finance and Corporate Strategy team, you will ensure the business's capital strategies are operationally supported and strategically focused—gathering and analyzing financial data to influence business decisions, drive initiatives, and secure strong return on investment.",
+    requirements: [
+      "Bachelor's or Master's degree (any batch graduates eligible; business or economics focus recommended)",
+      "Experience: Fresher – 2 Years (typically 0+ years of experience as a financial analyst)",
+      "Provide financial analysis, perform data extraction, and analyze data to make recommendations",
+      "Handle financial business issues, support business initiatives with analytics, and learn company financial processes",
+      "Basic understanding of accounting processes and strong analytical skills",
+      "Proficiency in business applications (such as Microsoft Excel), communication, and teamwork",
+    ],
+    applyUrl: "https://careers.hpe.com/us/en/job/1217428/Financial-Analyst",
+    applyLinks: [
+      {
+        label: "Apply: Financial Analyst",
+        url: "https://careers.hpe.com/us/en/job/1217428/Financial-Analyst",
+      },
+      {
+        label: "Apply: Sales Processing Analyst",
+        url: "https://careers.hpe.com/us/en/job/1217728/Sales-Processing-Analyst-1",
+      },
+    ],
+    postedAt: "2026-12-01",
+  },
   {
     slug: "senior-frontend-engineer-linear-craft",
     title: "Senior Frontend Engineer (Design Systems)",

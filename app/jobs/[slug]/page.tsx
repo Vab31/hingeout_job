@@ -291,21 +291,44 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
           </dl>
 
           <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-6">
-            <a
-              href={job.applyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-colors ${
-                expired
-                  ? "border border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                  : "bg-sky-400 text-slate-950 hover:bg-sky-300"
-              }`}
-            >
-              <span>
-                {expired ? "Apply link (role closed)" : `Apply at ${job.company}`}
-              </span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            {job.applyLinks && job.applyLinks.length > 0 ? (
+              job.applyLinks.map((linkItem, index) => (
+                <a
+                  key={linkItem.url}
+                  href={linkItem.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-colors ${
+                    expired
+                      ? "border border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
+                      : index === 0
+                        ? "bg-sky-400 text-slate-950 hover:bg-sky-300"
+                        : "border border-sky-400/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
+                  }`}
+                >
+                  <span>
+                    {expired ? `${linkItem.label} (closed)` : linkItem.label}
+                  </span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ))
+            ) : (
+              <a
+                href={job.applyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-colors ${
+                  expired
+                    ? "border border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
+                    : "bg-sky-400 text-slate-950 hover:bg-sky-300"
+                }`}
+              >
+                <span>
+                  {expired ? "Apply link (role closed)" : `Apply at ${job.company}`}
+                </span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
 
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
               <Briefcase className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
