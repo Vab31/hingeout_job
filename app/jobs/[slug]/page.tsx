@@ -20,7 +20,7 @@ import {
   isJobExpired,
   jobs,
 } from "@/data/jobs";
-import { getCanonicalUrl, SITE_CONFIG } from "@/lib/site";
+import { getCanonicalUrl } from "@/lib/site";
 
 interface JobDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -374,22 +374,6 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                 url={canonicalUrl}
               />
             </div>
-          </aside>
-
-          <aside className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-6">
-            <h2 className="text-base font-semibold tracking-tight text-slate-100">
-              About {SITE_CONFIG.name}
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-              Static-first tech jobs and upcoming builder products. Browse more
-              roles or join the waitlist on the home page.
-            </p>
-            <Link
-              href="/#early-access"
-              className="mt-4 inline-flex min-h-10 items-center text-xs font-semibold text-sky-300 transition-colors hover:text-sky-200"
-            >
-              Get early access →
-            </Link>
           </aside>
         </FadeIn>
       </div>
