@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createRateLimiter, getClientIp, sanitizeField } from "@/lib/api-utils";
 
 export interface EarlyAccessPayload {
   fullName: string;
@@ -17,56 +18,7 @@ const VALID_INTERESTS = new Set([
   "Both",
 ]);
 
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const RATE_LIMIT_MAX_REQUESTS = 5;
-
-const ipBuckets = new Map<string, number[]>();
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstIp = forwarded.split(",")[0]?.trim();
-    if (firstIp) return firstIp;
-  }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  return "local";
-}
-
-function isRateLimited(ip: string, now: number): { limited: boolean; retryAfterSec: number } {
-  const windowStart = now - RATE_LIMIT_WINDOW_MS;
-  const recentTimestamps = (ipBuckets.get(ip) ?? []).filter(
-    (timestamp) => timestamp > windowStart
-  );
-
-  if (recentTimestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
-    const oldest = recentTimestamps[0] ?? now;
-    const retryAfterSec = Math.max(
-      1,
-      Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000)
-    );
-    ipBuckets.set(ip, recentTimestamps);
-    return { limited: true, retryAfterSec };
-  }
-
-  recentTimestamps.push(now);
-  ipBuckets.set(ip, recentTimestamps);
-
-  // Keep memory bounded if many distinct IPs hit a single serverless instance.
-  if (ipBuckets.size > 1000) {
-    for (const [key, timestamps] of ipBuckets.entries()) {
-      const fresh = timestamps.filter((t) => t > windowStart);
-      if (fresh.length === 0) ipBuckets.delete(key);
-    }
-  }
-
-  return { limited: false, retryAfterSec: 0 };
-}
-
-function sanitizeField(value: unknown, maxLength: number): string {
-  if (typeof value !== "string") return "";
-  return value.trim().slice(0, maxLength);
-}
+const isRateLimited = createRateLimiter(10 * 60 * 1000, 5);
 
 export async function POST(request: NextRequest) {
   const now = Date.now();

@@ -66,6 +66,58 @@ Use a free Google Apps Script web app to append early-access signups straight in
 
 ---
 
+## Setting Up Job Visit & Click Tracking (Google Sheet Webhook)
+
+Track job page visits (`job_view`), external Apply clicks (`job_apply_click`), and Share clicks (`job_share_click`) in a Google Sheet:
+
+1. **Create a Google Sheet** (or a new spreadsheet) and name the first row columns in `Sheet1`:
+   `timestamp | event | slug | jobTitle | company | label | targetUrl | ref | utmMedium | utmCampaign | referrer | path | userAgent`
+2. Open **Extensions → Apps Script** from the sheet menu and paste:
+
+   ```javascript
+   function doPost(e) {
+     try {
+       var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+       var data = JSON.parse(e.postData.contents || "{}");
+
+       sheet.appendRow([
+         data.timestamp || new Date().toISOString(),
+         data.event || "",
+         data.slug || "",
+         data.jobTitle || "",
+         data.company || "",
+         data.label || "",
+         data.targetUrl || "",
+         data.ref || "",
+         data.utmMedium || "",
+         data.utmCampaign || "",
+         data.referrer || "",
+         data.path || "",
+         data.userAgent || "",
+       ]);
+
+       return ContentService
+         .createTextOutput(JSON.stringify({ ok: true }))
+         .setMimeType(ContentService.MimeType.JSON);
+     } catch (err) {
+       return ContentService
+         .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+         .setMimeType(ContentService.MimeType.JSON);
+     }
+   }
+   ```
+
+3. Click **Deploy → New deployment** → **Web app** (**Execute as:** Me, **Who has access:** Anyone), authorize it, and copy the Web app URL.
+4. Add it to `.env.local` (and Vercel Environment Variables):
+
+   ```bash
+   GOOGLE_SHEET_TRACKING_WEBHOOK_URL=https://script.google.com/macros/s/YOUR_TRACKING_SCRIPT_ID/exec
+   ```
+
+> Tip: Copied captions and LinkedIn share buttons automatically append `?ref=share` or `?ref=linkedin` to the job URL so you can filter visits by source in the `ref` column (you can also append custom tags like `?ref=whatsapp` or `?ref=telegram` when posting links manually).
+
+---
+
 ## Setting Up the Cal.com Booking Link
 
 1. Create a free account at [Cal.com](https://cal.com) (or Calendly).

@@ -12,8 +12,10 @@ import {
   DollarSign,
   MapPin,
 } from "lucide-react";
+import { JobPageTracker } from "@/components/JobPageTracker";
 import { FadeIn } from "@/components/MotionPrimitives";
 import { ShareButtons } from "@/components/ShareButtons";
+import { TrackedApplyLink } from "@/components/TrackedApplyLink";
 import {
   formatJobDate,
   getJobBySlug,
@@ -158,6 +160,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
 
   return (
     <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <JobPageTracker slug={job.slug} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -293,11 +296,11 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
           <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-6">
             {job.applyLinks && job.applyLinks.length > 0 ? (
               job.applyLinks.map((linkItem, index) => (
-                <a
+                <TrackedApplyLink
                   key={linkItem.url}
+                  slug={job.slug}
                   href={linkItem.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  label={linkItem.label}
                   className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-colors ${
                     expired
                       ? "border border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
@@ -310,13 +313,13 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                     {expired ? `${linkItem.label} (closed)` : linkItem.label}
                   </span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
+                </TrackedApplyLink>
               ))
             ) : (
-              <a
+              <TrackedApplyLink
+                slug={job.slug}
                 href={job.applyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                label={`Apply at ${job.company}`}
                 className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-colors ${
                   expired
                     ? "border border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
@@ -327,7 +330,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                   {expired ? "Apply link (role closed)" : `Apply at ${job.company}`}
                 </span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              </TrackedApplyLink>
             )}
 
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
@@ -369,6 +372,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
             </p>
             <div className="mt-4">
               <ShareButtons
+                slug={job.slug}
                 title={job.title}
                 company={job.company}
                 url={canonicalUrl}

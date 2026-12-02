@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Briefcase, Calendar, MapPin } from "lucide-react";
+import { TrackedApplyLink } from "@/components/TrackedApplyLink";
 import { formatJobDate, isJobExpired, type Job } from "@/data/jobs";
 
 interface JobCardProps {
@@ -84,10 +85,10 @@ export function JobCard({ job }: JobCardProps) {
             </span>
           </Link>
         ) : (
-          <a
+          <TrackedApplyLink
+            slug={job.slug}
             href={job.applyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            label="Apply (card)"
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-sky-400 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300"
           >
             <span>Apply</span>
@@ -96,7 +97,7 @@ export function JobCard({ job }: JobCardProps) {
               for {job.title} at {job.company}
             </span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+          </TrackedApplyLink>
         )}
       </div>
     </article>

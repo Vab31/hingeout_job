@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
+import { buildTrackedShareUrl, trackJobEvent } from "@/lib/tracking";
 
 interface ShareButtonsProps {
+  slug: string;
   title: string;
   company: string;
   url: string;
@@ -25,7 +27,7 @@ function legacyCopy(text: string): boolean {
   }
 }
 
-export function ShareButtons({ title, company, url }: ShareButtonsProps) {
+export function ShareButtons({ slug, title, company, url }: ShareButtonsProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [statusMessage, setStatusMessage] = useState("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,10 +39,12 @@ export function ShareButtons({ title, company, url }: ShareButtonsProps) {
     };
   }, []);
 
+  const trackedCopyUrl = buildTrackedShareUrl(url, "share");
+  const trackedLinkedinUrl = buildTrackedShareUrl(url, "linkedin");
   const caption = `${title} at ${company} — open role on Hingeout`;
-  const captionWithUrl = `${caption}\n${url}`;
+  const captionWithUrl = `${caption}\n${trackedCopyUrl}`;
 
-  const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+  const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(trackedLinkedinUrl)}`;
 
   const announce = (ok: boolean) => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -61,19 +65,30 @@ export function ShareButtons({ title, company, url }: ShareButtonsProps) {
   };
 
   const handleCopy = async () => {
+    let ok = false;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(captionWithUrl);
-        announce(true);
-        return;
+        ok = true;
+      } else {
+        ok = legacyCopy(captionWithUrl);
       }
-      announce(legacyCopy(captionWithUrl));
     } catch {
       try {
-        announce(legacyCopy(captionWithUrl));
+        ok = legacyCopy(captionWithUrl);
       } catch {
-        announce(false);
+        ok = false;
       }
+    }
+
+    announce(ok);
+    if (ok) {
+      trackJobEvent({
+        event: "job_share_click",
+        slug,
+        label: "copy_caption",
+        targetUrl: trackedCopyUrl,
+      });
     }
   };
 
@@ -115,6 +130,14 @@ export function ShareButtons({ title, company, url }: ShareButtonsProps) {
           href={linkedinUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackJobEvent({
+              event: "job_share_click",
+              slug,
+              label: "linkedin",
+              targetUrl: trackedLinkedinUrl,
+            })
+          }
           className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:text-sky-300"
         >
           <span>LinkedIn</span>
