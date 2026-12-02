@@ -83,7 +83,7 @@ export const jobs: Job[] = [
     ],
     applyUrl: "https://example.com/careers/northstar-senior-frontend",
     postedAt: "2026-11-26",
-    expiresAt: "2027-01-15",
+    expiresAt: "2026-11-30",
   },
   {
     slug: "founding-product-engineer-kinetic",
@@ -104,7 +104,7 @@ export const jobs: Job[] = [
     ],
     applyUrl: "https://example.com/careers/kinetic-founding-engineer",
     postedAt: "2026-11-22",
-    expiresAt: "2027-01-10",
+    expiresAt: "2026-11-29",
   },
   {
     slug: "staff-platform-engineer-arc-cloud",
@@ -125,7 +125,7 @@ export const jobs: Job[] = [
     ],
     applyUrl: "https://example.com/careers/arc-staff-platform",
     postedAt: "2026-11-18",
-    expiresAt: "2026-12-31",
+    expiresAt: "2026-11-28",
   },
   {
     slug: "growth-seo-engineer-verve",
@@ -146,7 +146,7 @@ export const jobs: Job[] = [
     ],
     applyUrl: "https://example.com/careers/verve-seo-engineer",
     postedAt: "2026-11-14",
-    expiresAt: "2026-12-28",
+    expiresAt: "2026-11-25",
   },
   {
     slug: "product-designer-motion-systems-loomis",
@@ -166,6 +166,7 @@ export const jobs: Job[] = [
     ],
     applyUrl: "https://example.com/careers/loomis-product-designer",
     postedAt: "2026-11-09",
+    expiresAt: "2026-11-20",
   },
   {
     slug: "backend-api-engineer-cobalt-archive",
