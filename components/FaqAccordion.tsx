@@ -24,7 +24,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "What happens after I sign up?",
     answer:
-      "Your details go straight into our onboarding queue, and you can book a quick 15-minute slot with us right on this page so we can match you with launch invites and relevant roles.",
+      "Your details go straight into our onboarding queue, and we will email you when your cohort opens with your launch invite and relevant roles.",
   },
   {
     question: "Can I submit a class project or hackathon build?",

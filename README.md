@@ -137,22 +137,6 @@ Track job page visits (`job_view`), external Apply clicks (`job_apply_click`), a
 
 ---
 
-## Setting Up the Cal.com Booking Link
-
-1. Create a free account at [Cal.com](https://cal.com) (or Calendly).
-2. Create an Event Type (for example, **15 Min Student Intro**).
-3. Copy your public event URL (e.g., `https://cal.com/your-handle/15min`).
-   - *Tip for dark mode*: you can append `?theme=dark` on Cal.com links if you want the embedded scheduler to match the dark surface.
-4. Set `NEXT_PUBLIC_BOOKING_URL` in `.env.local` (and in Vercel):
-
-   ```bash
-   NEXT_PUBLIC_BOOKING_URL=https://cal.com/your-handle/15min
-   ```
-
-The **Book a slot** section on `/` will automatically render the inline `<iframe>` alongside an **Open in new tab** fallback button.
-
----
-
 ## Adding a New Job
 
 Append one object to the `jobs` array in [`data/jobs.ts`](data/jobs.ts). The `/jobs` list, `/jobs/[slug]` page, `sitemap.xml`, `JobPosting` JSON-LD, and `next/og` social image update automatically on the next build.
@@ -161,5 +145,5 @@ Append one object to the `jobs` array in [`data/jobs.ts`](data/jobs.ts). The `/j
 
 1. Push branch `feature/blog-jobs-seo` (or merge to `main`) to GitHub/GitLab/Bitbucket.
 2. Import the repository in Vercel (**Add New → Project**).
-3. Add `RESEND_API_KEY`, `EARLY_ACCESS_TO_EMAIL` (and optionally `EARLY_ACCESS_FROM_EMAIL`, `GOOGLE_SHEET_WEBHOOK_URL`, `GOOGLE_SHEET_TRACKING_WEBHOOK_URL`, `NEXT_PUBLIC_BOOKING_URL`) under **Settings → Environment Variables**.
+3. Add `RESEND_API_KEY`, `EARLY_ACCESS_TO_EMAIL` (and optionally `EARLY_ACCESS_FROM_EMAIL`, `GOOGLE_SHEET_WEBHOOK_URL`, `GOOGLE_SHEET_TRACKING_WEBHOOK_URL`) under **Settings → Environment Variables**.
 4. Deploy with the default Next.js build settings (`npm run build`).

@@ -12,7 +12,6 @@ import {
   Trophy,
   Wrench,
 } from "lucide-react";
-import { BookingSection } from "@/components/BookingSection";
 import { EarlyAccessForm } from "@/components/EarlyAccessForm";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { JobCard } from "@/components/JobCard";
@@ -113,9 +112,9 @@ const STEPS = [
   },
   {
     step: "02",
-    title: "Book a slot with us",
+    title: "We review your profile",
     description:
-      "Pick a quick 15-minute intro call so we can hear about your builds and match your interests.",
+      "We match your interests and AI projects with our founding cohort and upcoming startup opportunities.",
   },
   {
     step: "03",
@@ -185,10 +184,10 @@ export default function HomePage() {
               </Link>
 
               <Link
-                href="#book"
+                href="/jobs"
                 className="inline-flex min-h-12 items-center rounded-xl border border-slate-700 bg-[#0e131b] px-6 py-3 text-sm font-semibold text-slate-100 transition-colors hover:border-sky-400/40 hover:text-sky-200"
               >
-                Book a slot
+                Browse jobs
               </Link>
             </div>
           </FadeIn>
@@ -337,8 +336,8 @@ export default function HomePage() {
                 Claim your spot before Week 1 opens
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm text-slate-400 sm:text-base">
-                Tell us a bit about yourself and what you want to build. After
-                signing up, you can book a 15-minute slot directly below.
+                Tell us a bit about yourself and what you want to build with AI.
+                We&apos;ll email you when Week 1 opens.
               </p>
             </div>
           </FadeIn>
@@ -349,35 +348,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Book a slot */}
-      <section
-        id="book"
-        className="mx-auto max-w-5xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
-      >
-        <FadeIn>
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-                Book a slot
-              </p>
-              <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-                Chat with us for 15 minutes
-              </h2>
-            </div>
-            <p className="max-w-md text-sm text-slate-400">
-              Show us an AI build in progress, ask questions, or tell us what
-              roles you&apos;re aiming for.
-            </p>
-          </div>
-        </FadeIn>
-
-        <FadeIn delay={0.08} className="mt-8">
-          <BookingSection />
-        </FadeIn>
-      </section>
-
-      {/* 7. Latest jobs */}
-      <section className="border-t border-slate-800/80 bg-[#090c12]">
+      {/* 6. Latest jobs */}
+      <section className="border-t border-slate-800/80">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <FadeIn>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -412,29 +384,31 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 8. FAQ */}
+      {/* 7. FAQ */}
       <section
         id="faq"
         aria-labelledby="faq-heading"
-        className="mx-auto max-w-4xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+        className="scroll-mt-20 border-t border-slate-800/80 bg-[#090c12]"
       >
-        <FadeIn>
-          <div className="text-center">
-            <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-              FAQ
-            </p>
-            <h2
-              id="faq-heading"
-              className="mt-1.5 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl"
-            >
-              Quick answers before you join
-            </h2>
-          </div>
-        </FadeIn>
+        <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <FadeIn>
+            <div className="text-center">
+              <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                FAQ
+              </p>
+              <h2
+                id="faq-heading"
+                className="mt-1.5 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl"
+              >
+                Quick answers before you join
+              </h2>
+            </div>
+          </FadeIn>
 
-        <FadeIn delay={0.08} className="mt-10">
-          <FaqAccordion />
-        </FadeIn>
+          <FadeIn delay={0.08} className="mt-10">
+            <FaqAccordion />
+          </FadeIn>
+        </div>
       </section>
     </>
   );

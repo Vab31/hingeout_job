@@ -52,11 +52,6 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#book" className="transition-colors hover:text-sky-300">
-                  Book a slot
-                </Link>
-              </li>
-              <li>
                 <Link href="/#faq" className="transition-colors hover:text-sky-300">
                   FAQ
                 </Link>

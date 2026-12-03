@@ -112,7 +112,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>hingeout.dev</span>
-          <span style={{ color: "#94a3b8" }}>Get early access & book a slot</span>
+          <span style={{ color: "#94a3b8" }}>Early access & curated tech jobs</span>
         </div>
       </div>
     ),

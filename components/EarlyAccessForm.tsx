@@ -181,16 +181,16 @@ export function EarlyAccessForm() {
           You&apos;re on the early-access list, {submittedName}.
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-300">
-          We saved your details for the first cohort invite. Lock in a quick
-          intro call below so we can learn what you&apos;re building.
+          We saved your details for the first cohort invite and will reach out
+          when Week 1 opens.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
-            href="#book"
+            href="/jobs"
             className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-sky-400 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300"
           >
-            <span>Book your slot now</span>
+            <span>Browse open jobs</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <button

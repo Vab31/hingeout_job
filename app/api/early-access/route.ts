@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createRateLimiter, getClientIp, sanitizeField } from "@/lib/api-utils";
+import { SITE_CONFIG } from "@/lib/site";
 
 export interface EarlyAccessPayload {
   fullName: string;
@@ -243,35 +244,19 @@ export async function POST(request: NextRequest) {
   };
 
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
-  const toEmail = process.env.EARLY_ACCESS_TO_EMAIL?.trim();
+  const toEmail =
+    process.env.EARLY_ACCESS_TO_EMAIL?.trim() || SITE_CONFIG.contactEmail;
   const fromEmail =
     process.env.EARLY_ACCESS_FROM_EMAIL?.trim() ||
     "Hingeout Early Access <onboarding@resend.dev>";
   const webhookUrl = process.env.GOOGLE_SHEET_WEBHOOK_URL?.trim();
 
-  if (resendApiKey && !toEmail) {
-    console.error(
-      "[early-access] RESEND_API_KEY is set, but EARLY_ACCESS_TO_EMAIL is missing."
-    );
-  }
-
   const resendReady = Boolean(resendApiKey && toEmail);
   const webhookReady = Boolean(webhookUrl);
 
   if (!resendReady && !webhookReady) {
-    if (resendApiKey && !toEmail) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "Email destination is not configured. Set EARLY_ACCESS_TO_EMAIL.",
-        },
-        { status: 500 }
-      );
-    }
-
     console.info(
-      "[early-access] Neither RESEND_API_KEY+EARLY_ACCESS_TO_EMAIL nor GOOGLE_SHEET_WEBHOOK_URL is set; logging submission locally:",
+      "[early-access] Neither RESEND_API_KEY nor GOOGLE_SHEET_WEBHOOK_URL is set; logging submission locally:",
       record
     );
     return NextResponse.json({

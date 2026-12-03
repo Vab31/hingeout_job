@@ -5,8 +5,8 @@ export const SITE_CONFIG = {
     "Discover and showcase the best things students and builders create with AI—ranked weekly, paired with curated early-career tech jobs.",
   url: "https://hingeout.dev",
   waitlistMailto:
-    "mailto:hello@hingeout.dev?subject=Hingeout%20Products%20Waitlist&body=Please%20add%20me%20to%20the%20Hingeout%20early%20access%20waitlist.",
-  contactEmail: "hello@hingeout.dev",
+    "mailto:dharanastudy@gmail.com?subject=Hingeout%20Products%20Waitlist&body=Please%20add%20me%20to%20the%20Hingeout%20early%20access%20waitlist.",
+  contactEmail: "dharanastudy@gmail.com",
   twitterHandle: "@hingeout",
   socials: {
     x: "https://x.com/hingeout",
