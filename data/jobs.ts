@@ -34,6 +34,27 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "johnson-controls-it-intern-pune",
+    title: "IT Intern",
+    company: "Johnson Controls",
+    location: "Pune, India",
+    workMode: "On-site",
+    type: "Internship",
+    level: "Fresher",
+    salary: "₹30,000 – ₹50,000 / month",
+    description:
+      "Johnson Controls Off-Campus Hiring 2026 is hiring fresh engineering graduates (B.E. / B.Tech) for an IT Intern role in Pune, India. Work with a global technology and engineering company to gain practical exposure to IT operations and enterprise technology, sharpen your technical and problem-solving skills, and build a strong foundation for your corporate career.",
+    requirements: [
+      "Qualification: B.E. / B.Tech (fresh graduates looking to start their careers)",
+      "Experience: Freshers",
+      "Strong interest in IT operations and technology-related roles",
+      "Solid analytical, technical, and problem-solving aptitude",
+      "Eagerness to gain hands-on corporate experience and collaborate across teams",
+    ],
+    applyUrl: "https://jobs.johnsoncontrols.com/job/WD30286302",
+    postedAt: "2026-12-03",
+  },
+  {
     slug: "hp-enterprise-financial-analyst-sales-processing-analyst-bangalore",
     title: "Financial Analyst / Sales Processing Analyst",
     company: "Hewlett Packard Enterprise",
