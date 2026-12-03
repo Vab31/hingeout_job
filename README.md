@@ -12,7 +12,26 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-> Note: If `GOOGLE_SHEET_WEBHOOK_URL` is left empty in `.env.local`, `/api/early-access` logs submissions to your terminal console and returns `200 OK` so local development works without external services.
+> Note: If `RESEND_API_KEY` and `GOOGLE_SHEET_WEBHOOK_URL` are left empty in `.env.local`, `/api/early-access` logs submissions to your terminal console and returns `200 OK` so local development works without external services.
+
+---
+
+## Receiving Early-Access Signups in Your Email Inbox (Resend)
+
+Use [Resend](https://resend.com) (free tier: 3,000 emails/month, zero extra npm packages needed) so every **"Claim your spot before Week 1 opens"** submission arrives straight in your inbox with **Reply-To** set to the applicant's email:
+
+1. Create a free account at [resend.com](https://resend.com) using the email address where you want to receive signups.
+2. Go to **API Keys → Create API Key** and copy your key (`re_...`).
+3. Add these variables to `.env.local` (and **Vercel → Settings → Environment Variables**):
+
+   ```bash
+   RESEND_API_KEY=re_your_api_key
+   EARLY_ACCESS_TO_EMAIL=your-inbox@gmail.com
+   # Optional once you verify a custom domain in Resend (defaults to onboarding@resend.dev):
+   # EARLY_ACCESS_FROM_EMAIL="Hingeout <hello@yourdomain.com>"
+   ```
+
+> Note: Before verifying a custom domain in Resend, `onboarding@resend.dev` can only send to the email address tied to your Resend account — which works immediately for receiving notifications in your own inbox.
 
 ---
 
@@ -142,5 +161,5 @@ Append one object to the `jobs` array in [`data/jobs.ts`](data/jobs.ts). The `/j
 
 1. Push branch `feature/blog-jobs-seo` (or merge to `main`) to GitHub/GitLab/Bitbucket.
 2. Import the repository in Vercel (**Add New → Project**).
-3. Add `GOOGLE_SHEET_WEBHOOK_URL` and `NEXT_PUBLIC_BOOKING_URL` under **Settings → Environment Variables**.
+3. Add `RESEND_API_KEY`, `EARLY_ACCESS_TO_EMAIL` (and optionally `EARLY_ACCESS_FROM_EMAIL`, `GOOGLE_SHEET_WEBHOOK_URL`, `GOOGLE_SHEET_TRACKING_WEBHOOK_URL`, `NEXT_PUBLIC_BOOKING_URL`) under **Settings → Environment Variables**.
 4. Deploy with the default Next.js build settings (`npm run build`).

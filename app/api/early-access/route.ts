@@ -20,6 +20,127 @@ const VALID_INTERESTS = new Set([
 
 const isRateLimited = createRateLimiter(10 * 60 * 1000, 5);
 
+interface EarlyAccessRecord {
+  fullName: string;
+  email: string;
+  phone: string;
+  college: string;
+  yearOfStudy: string;
+  interest: string;
+  message: string;
+  submittedAt: string;
+  source: string;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+async function sendEmailViaResend(
+  record: EarlyAccessRecord,
+  apiKey: string,
+  toEmail: string,
+  fromEmail: string
+): Promise<boolean> {
+  const subject = `[Hingeout Early Access] ${record.fullName} — ${record.interest}`;
+
+  const text = [
+    "New Hingeout Early Access Signup",
+    "================================",
+    `Full Name: ${record.fullName}`,
+    `Email: ${record.email}`,
+    `Phone / WhatsApp: ${record.phone}`,
+    `College / University: ${record.college}`,
+    `Year of Study: ${record.yearOfStudy}`,
+    `Interested In: ${record.interest}`,
+    `Message: ${record.message || "(none)"}`,
+    `Submitted At: ${record.submittedAt}`,
+  ].join("\n");
+
+  const html = `
+    <div style="font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#0e131b;color:#f1f5f9;border-radius:12px;border:1px solid #1e293b;">
+      <h2 style="margin:0 0 16px;font-size:20px;color:#38bdf8;">New Early Access Signup</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;">
+        <tr><td style="padding:6px 0;color:#94a3b8;width:150px;">Full name</td><td style="padding:6px 0;color:#f8fafc;font-weight:600;">${escapeHtml(record.fullName)}</td></tr>
+        <tr><td style="padding:6px 0;color:#94a3b8;">Email</td><td style="padding:6px 0;"><a href="mailto:${escapeHtml(record.email)}" style="color:#38bdf8;">${escapeHtml(record.email)}</a></td></tr>
+        <tr><td style="padding:6px 0;color:#94a3b8;">Phone / WhatsApp</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(record.phone)}</td></tr>
+        <tr><td style="padding:6px 0;color:#94a3b8;">College / University</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(record.college)}</td></tr>
+        <tr><td style="padding:6px 0;color:#94a3b8;">Year of study</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(record.yearOfStudy)}</td></tr>
+        <tr><td style="padding:6px 0;color:#94a3b8;">Interested in</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(record.interest)}</td></tr>
+        <tr><td style="padding:6px 0;color:#94a3b8;vertical-align:top;">Message</td><td style="padding:6px 0;color:#f8fafc;">${record.message ? escapeHtml(record.message) : "<span style='color:#64748b;'>(none)</span>"}</td></tr>
+        <tr><td style="padding:6px 0;color:#94a3b8;">Submitted at</td><td style="padding:6px 0;color:#94a3b8;">${escapeHtml(record.submittedAt)}</td></tr>
+      </table>
+    </div>
+  `;
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        reply_to: record.email,
+        subject,
+        html,
+        text,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      console.error(
+        "[early-access] Resend returned non-OK status:",
+        response.status,
+        errorText
+      );
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("[early-access] Failed to send email via Resend:", error);
+    return false;
+  }
+}
+
+async function sendToWebhook(
+  record: EarlyAccessRecord,
+  webhookUrl: string
+): Promise<boolean> {
+  try {
+    const webhookResponse = await fetch(webhookUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(record),
+      redirect: "follow",
+    });
+
+    if (!webhookResponse.ok) {
+      console.error(
+        "[early-access] Webhook returned non-OK status:",
+        webhookResponse.status
+      );
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("[early-access] Failed to forward to webhook:", error);
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const now = Date.now();
   const clientIp = getClientIp(request);
@@ -121,11 +242,36 @@ export async function POST(request: NextRequest) {
     source: "hingeout-landing",
   };
 
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const toEmail = process.env.EARLY_ACCESS_TO_EMAIL?.trim();
+  const fromEmail =
+    process.env.EARLY_ACCESS_FROM_EMAIL?.trim() ||
+    "Hingeout Early Access <onboarding@resend.dev>";
   const webhookUrl = process.env.GOOGLE_SHEET_WEBHOOK_URL?.trim();
 
-  if (!webhookUrl) {
+  if (resendApiKey && !toEmail) {
+    console.error(
+      "[early-access] RESEND_API_KEY is set, but EARLY_ACCESS_TO_EMAIL is missing."
+    );
+  }
+
+  const resendReady = Boolean(resendApiKey && toEmail);
+  const webhookReady = Boolean(webhookUrl);
+
+  if (!resendReady && !webhookReady) {
+    if (resendApiKey && !toEmail) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Email destination is not configured. Set EARLY_ACCESS_TO_EMAIL.",
+        },
+        { status: 500 }
+      );
+    }
+
     console.info(
-      "[early-access] GOOGLE_SHEET_WEBHOOK_URL is not set; logging submission locally:",
+      "[early-access] Neither RESEND_API_KEY+EARLY_ACCESS_TO_EMAIL nor GOOGLE_SHEET_WEBHOOK_URL is set; logging submission locally:",
       record
     );
     return NextResponse.json({
@@ -135,45 +281,44 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  try {
-    const webhookResponse = await fetch(webhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(record),
-      redirect: "follow",
-    });
+  const tasks: Array<Promise<{ channel: string; ok: boolean }>> = [];
 
-    if (!webhookResponse.ok) {
-      console.error(
-        "[early-access] Webhook returned non-OK status:",
-        webhookResponse.status
-      );
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "We could not save your signup right now. Please try again in a moment.",
-        },
-        { status: 502 }
-      );
-    }
+  if (resendReady && resendApiKey && toEmail) {
+    tasks.push(
+      sendEmailViaResend(record, resendApiKey, toEmail, fromEmail).then((ok) => ({
+        channel: "email",
+        ok,
+      }))
+    );
+  }
 
-    return NextResponse.json({
-      ok: true,
-      mode: "webhook",
-      message: "You are on the early-access list.",
-    });
-  } catch (error) {
-    console.error("[early-access] Failed to forward to webhook:", error);
+  if (webhookReady && webhookUrl) {
+    tasks.push(
+      sendToWebhook(record, webhookUrl).then((ok) => ({
+        channel: "webhook",
+        ok,
+      }))
+    );
+  }
+
+  const results = await Promise.all(tasks);
+  const succeeded = results.filter((r) => r.ok).map((r) => r.channel);
+
+  if (succeeded.length === 0) {
     return NextResponse.json(
       {
         ok: false,
         error:
-          "Network error while submitting your signup. Please try again shortly.",
+          "We could not save or send your signup right now. Please try again in a moment.",
       },
       { status: 502 }
     );
   }
+
+  return NextResponse.json({
+    ok: true,
+    mode: "live",
+    channels: succeeded,
+    message: "You are on the early-access list.",
+  });
 }
