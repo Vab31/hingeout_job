@@ -34,6 +34,28 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "ey-associate-analyst-india",
+    title: "Associate Analyst",
+    company: "EY (Ernst & Young)",
+    location: "India",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Fresher",
+    salary: "₹6 – 8 LPA (Reported)",
+    description:
+      "EY (Ernst & Young) Off-Campus Hiring 2026 is inviting applications from fresh graduates for the Associate Analyst role in India. Work with a globally recognised professional services firm to gain exposure to professional and business operations, sharpen analytical and problem-solving skills, build industry knowledge, and establish a strong foundation for your career.",
+    requirements: [
+      "Experience: Freshers (fresh graduates looking to start their careers)",
+      "Qualification: Degree requirements not specified — check the official EY job posting for complete eligibility criteria",
+      "Strong interest in analytical and business-oriented roles",
+      "Solid problem-solving skills and eagerness to learn business operations",
+      "Clear communication and readiness to build corporate and industry experience",
+    ],
+    applyUrl:
+      "https://eyglobal.yello.co/jobs/yZimmWg4kDLz6r3kMgWfWw?job_board_id=c1riT-B2O-KySgYWsZO1Q",
+    postedAt: "2026-12-04",
+  },
+  {
     slug: "johnson-controls-it-intern-pune",
     title: "IT Intern",
     company: "Johnson Controls",
