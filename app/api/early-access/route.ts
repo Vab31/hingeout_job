@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import nodemailer from "nodemailer";
 import { createRateLimiter, getClientIp, sanitizeField } from "@/lib/api-utils";
 import { SITE_CONFIG } from "@/lib/site";
 
@@ -42,11 +43,18 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-async function sendEmailViaResend(
+interface SmtpConfig {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  toEmail: string;
+  fromEmail: string;
+}
+
+async function sendEmailViaSmtp(
   record: EarlyAccessRecord,
-  apiKey: string,
-  toEmail: string,
-  fromEmail: string
+  smtp: SmtpConfig
 ): Promise<boolean> {
   const subject = `[Hingeout Early Access] ${record.fullName} — ${record.interest}`;
 
@@ -80,35 +88,28 @@ async function sendEmailViaResend(
   `;
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+    const transporter = nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.port === 465,
+      auth: {
+        user: smtp.user,
+        pass: smtp.pass,
       },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [toEmail],
-        reply_to: record.email,
-        subject,
-        html,
-        text,
-      }),
     });
 
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => "");
-      console.error(
-        "[early-access] Resend returned non-OK status:",
-        response.status,
-        errorText
-      );
-      return false;
-    }
+    await transporter.sendMail({
+      from: smtp.fromEmail,
+      to: smtp.toEmail,
+      replyTo: record.email,
+      subject,
+      text,
+      html,
+    });
 
     return true;
   } catch (error) {
-    console.error("[early-access] Failed to send email via Resend:", error);
+    console.error("[early-access] Failed to send email via SMTP:", error);
     return false;
   }
 }
@@ -243,20 +244,27 @@ export async function POST(request: NextRequest) {
     source: "hingeout-landing",
   };
 
-  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const smtpHost = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
+  const parsedPort = Number(process.env.SMTP_PORT?.trim() || "465");
+  const smtpPort =
+    Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 465;
+  const smtpUser = process.env.SMTP_USER?.trim() || "";
+  const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, "") || "";
   const toEmail =
-    process.env.EARLY_ACCESS_TO_EMAIL?.trim() || SITE_CONFIG.contactEmail;
+    process.env.EARLY_ACCESS_TO_EMAIL?.trim() ||
+    smtpUser ||
+    SITE_CONFIG.contactEmail;
   const fromEmail =
     process.env.EARLY_ACCESS_FROM_EMAIL?.trim() ||
-    "Hingeout Early Access <onboarding@resend.dev>";
+    (smtpUser ? `Hingeout Early Access <${smtpUser}>` : SITE_CONFIG.contactEmail);
   const webhookUrl = process.env.GOOGLE_SHEET_WEBHOOK_URL?.trim();
 
-  const resendReady = Boolean(resendApiKey && toEmail);
+  const smtpReady = Boolean(smtpUser && smtpPass && toEmail);
   const webhookReady = Boolean(webhookUrl);
 
-  if (!resendReady && !webhookReady) {
+  if (!smtpReady && !webhookReady) {
     console.info(
-      "[early-access] Neither RESEND_API_KEY nor GOOGLE_SHEET_WEBHOOK_URL is set; logging submission locally:",
+      "[early-access] Neither SMTP_USER+SMTP_PASS nor GOOGLE_SHEET_WEBHOOK_URL is set; logging submission locally:",
       record
     );
     return NextResponse.json({
@@ -268,10 +276,17 @@ export async function POST(request: NextRequest) {
 
   const tasks: Array<Promise<{ channel: string; ok: boolean }>> = [];
 
-  if (resendReady && resendApiKey && toEmail) {
+  if (smtpReady) {
     tasks.push(
-      sendEmailViaResend(record, resendApiKey, toEmail, fromEmail).then((ok) => ({
-        channel: "email",
+      sendEmailViaSmtp(record, {
+        host: smtpHost,
+        port: smtpPort,
+        user: smtpUser,
+        pass: smtpPass,
+        toEmail,
+        fromEmail,
+      }).then((ok) => ({
+        channel: "smtp",
         ok,
       }))
     );
