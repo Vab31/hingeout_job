@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
@@ -41,6 +42,15 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="flex min-h-dvh flex-col bg-[#07090d] text-slate-100 antialiased">
+        <Script
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-56CKWNWK"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics-init" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}
+        </Script>
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
