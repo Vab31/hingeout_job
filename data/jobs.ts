@@ -34,6 +34,25 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "microsoft-software-engineer-ii",
+    title: "Software Engineer II",
+    company: "Microsoft",
+    location: "See official posting",
+    workMode: "Hybrid",
+    type: "Full-time",
+    level: "Mid-level",
+    description:
+      "Microsoft is hiring talented and passionate software engineering professionals for a full-time Software Engineer II position. Join a global technology leader to build innovative technology, solve complex engineering problems, and grow your career. Review the official Microsoft Careers listing for complete job description, location, and eligibility details.",
+    requirements: [
+      "Full-time Software Engineer II opportunity at Microsoft",
+      "Strong software engineering fundamentals, problem-solving ability, and passion for building scalable technology",
+      "Review the official Microsoft Careers posting for complete eligibility criteria, location, and technical requirements",
+    ],
+    applyUrl:
+      "https://apply.careers.microsoft.com/careers/job/1970393557109482?domain=microsoft.com&hl=en",
+    postedAt: "2026-12-05",
+  },
+  {
     slug: "rolls-royce-intern-software-testing-diagnostic-pune",
     title: "Intern – Software Testing & Diagnostic",
     company: "Rolls-Royce",
