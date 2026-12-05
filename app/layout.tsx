@@ -42,15 +42,25 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="flex min-h-dvh flex-col bg-[#07090d] text-slate-100 antialiased">
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-56CKWNWK"
+            height="0"
+            width="0"
+            title="Google Tag Manager"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
+        <Script id="google-tag-manager" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});`}
+        </Script>
         <Script
           src="https://www.googletagmanager.com/gtm.js?id=GTM-56CKWNWK"
           strategy="afterInteractive"
         />
-        <Script id="google-analytics-init" strategy="afterInteractive">
-          {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`}
-        </Script>
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
