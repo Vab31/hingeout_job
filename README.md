@@ -84,12 +84,12 @@ Use a free Google Apps Script web app to append early-access signups straight in
 
 ---
 
-## Setting Up Job Visit & Click Tracking (Google Sheet Webhook)
+## Setting Up Visitor Analytics & `/dashboard` (Google Sheet Webhook)
 
-Track job page visits (`job_view`), external Apply clicks (`job_apply_click`), and Share clicks (`job_share_click`) in a Google Sheet:
+Track site-wide visits (`page_view`), job views (`job_view`), external Apply clicks (`job_apply_click`), and Share clicks (`job_share_click`) in a Google Sheet and display them live at `/dashboard`:
 
-1. **Create a Google Sheet** (or a new spreadsheet) and name the first row columns in `Sheet1`:
-   `timestamp | event | slug | jobTitle | company | label | targetUrl | ref | utmMedium | utmCampaign | referrer | path | userAgent`
+1. **Create a Google Sheet** (or use your existing tracking sheet) and ensure the first row columns in `Sheet1` are:
+   `timestamp | event | slug | jobTitle | company | label | targetUrl | ref | utmMedium | utmCampaign | referrer | path | userAgent | visitorId`
 2. Open **Extensions → Apps Script** from the sheet menu and paste:
 
    ```javascript
@@ -112,6 +112,7 @@ Track job page visits (`job_view`), external Apply clicks (`job_apply_click`), a
          data.referrer || "",
          data.path || "",
          data.userAgent || "",
+         data.visitorId || "",
        ]);
 
        return ContentService
@@ -123,13 +124,48 @@ Track job page visits (`job_view`), external Apply clicks (`job_apply_click`), a
          .setMimeType(ContentService.MimeType.JSON);
      }
    }
+
+   function doGet(e) {
+     try {
+       var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+       var values = sheet.getDataRange().getValues();
+       if (values.length <= 1) {
+         return ContentService
+           .createTextOutput(JSON.stringify({ ok: true, rows: [] }))
+           .setMimeType(ContentService.MimeType.JSON);
+       }
+
+       var headers = values[0];
+       var rows = [];
+       var limit = Math.min(Number((e && e.parameter && e.parameter.limit) || 2500), values.length - 1);
+       var start = Math.max(1, values.length - limit);
+
+       for (var i = start; i < values.length; i++) {
+         var rowObj = {};
+         for (var j = 0; j < headers.length; j++) {
+           rowObj[String(headers[j]).trim()] = values[i][j];
+         }
+         rows.push(rowObj);
+       }
+
+       return ContentService
+         .createTextOutput(JSON.stringify({ ok: true, rows: rows }))
+         .setMimeType(ContentService.MimeType.JSON);
+     } catch (err) {
+       return ContentService
+         .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+         .setMimeType(ContentService.MimeType.JSON);
+     }
+   }
    ```
 
-3. Click **Deploy → New deployment** → **Web app** (**Execute as:** Me, **Who has access:** Anyone), authorize it, and copy the Web app URL.
+3. Click **Deploy → Manage deployments → Edit → New version** (or **New deployment** → **Web app**, **Execute as:** Me, **Who has access:** Anyone), authorize it, and copy the Web app URL.
 4. Add it to `.env.local` (and Vercel Environment Variables):
 
    ```bash
    GOOGLE_SHEET_TRACKING_WEBHOOK_URL=https://script.google.com/macros/s/YOUR_TRACKING_SCRIPT_ID/exec
+   # Optional: lock /dashboard behind a password
+   DASHBOARD_PASSWORD=your-secret-passcode
    ```
 
 > Tip: Copied captions and LinkedIn share buttons automatically append `?ref=share` or `?ref=linkedin` to the job URL so you can filter visits by source in the `ref` column (you can also append custom tags like `?ref=whatsapp` or `?ref=telegram` when posting links manually).
@@ -144,5 +180,5 @@ Append one object to the `jobs` array in [`data/jobs.ts`](data/jobs.ts). The `/j
 
 1. Push branch `feature/blog-jobs-seo` (or merge to `main`) to GitHub/GitLab/Bitbucket.
 2. Import the repository in Vercel (**Add New → Project**).
-3. Add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EARLY_ACCESS_TO_EMAIL` (and optionally `GOOGLE_SHEET_WEBHOOK_URL`, `GOOGLE_SHEET_TRACKING_WEBHOOK_URL`) under **Settings → Environment Variables**.
+3. Add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EARLY_ACCESS_TO_EMAIL` (and optionally `GOOGLE_SHEET_WEBHOOK_URL`, `GOOGLE_SHEET_TRACKING_WEBHOOK_URL`, `DASHBOARD_PASSWORD`) under **Settings → Environment Variables**.
 4. Deploy with the default Next.js build settings (`npm run build`).

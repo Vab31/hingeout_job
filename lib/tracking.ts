@@ -1,14 +1,37 @@
-export type JobTrackEvent = "job_view" | "job_apply_click" | "job_share_click";
+export type TrackEventType =
+  | "page_view"
+  | "job_view"
+  | "job_apply_click"
+  | "job_share_click";
+
+export type JobTrackEvent = TrackEventType;
 
 export interface TrackJobEventInput {
-  event: JobTrackEvent;
-  slug: string;
+  event: TrackEventType;
+  slug?: string;
   label?: string;
   targetUrl?: string;
 }
 
 const recentViewTimestamps = new Map<string, number>();
 const VIEW_DEDUPE_MS = 2000;
+const VISITOR_STORAGE_KEY = "hingeout_vid";
+
+function getOrCreateVisitorId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const existing = window.localStorage.getItem(VISITOR_STORAGE_KEY);
+    if (existing) return existing;
+    const generated =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    window.localStorage.setItem(VISITOR_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return "";
+  }
+}
 
 /** Appends a `ref` query parameter to shared job URLs so visits can be attributed. */
 export function buildTrackedShareUrl(baseUrl: string, refSource: string): string {
@@ -22,39 +45,7 @@ export function buildTrackedShareUrl(baseUrl: string, refSource: string): string
   }
 }
 
-/** Sends a non-blocking job view or click event to `/api/track`. */
-export function trackJobEvent({
-  event,
-  slug,
-  label,
-  targetUrl,
-}: TrackJobEventInput): void {
-  if (typeof window === "undefined") return;
-
-  if (event === "job_view") {
-    const now = Date.now();
-    const lastSent = recentViewTimestamps.get(slug) ?? 0;
-    if (now - lastSent < VIEW_DEDUPE_MS) return;
-    recentViewTimestamps.set(slug, now);
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const ref = params.get("ref") || params.get("utm_source") || "";
-  const utmMedium = params.get("utm_medium") || "";
-  const utmCampaign = params.get("utm_campaign") || "";
-
-  const payload = JSON.stringify({
-    event,
-    slug,
-    label: label ?? "",
-    targetUrl: targetUrl ?? "",
-    ref,
-    utmMedium,
-    utmCampaign,
-    referrer: document.referrer || "",
-    path: window.location.pathname,
-  });
-
+function sendTrackingPayload(payload: string): void {
   try {
     if (
       typeof navigator !== "undefined" &&
@@ -75,4 +66,50 @@ export function trackJobEvent({
   } catch {
     // Never interrupt navigation or UI interactions if tracking fails.
   }
+}
+
+/** Sends a non-blocking page view, job view, or click event to `/api/track`. */
+export function trackJobEvent({
+  event,
+  slug = "",
+  label = "",
+  targetUrl = "",
+}: TrackJobEventInput): void {
+  if (typeof window === "undefined") return;
+
+  if (event === "job_view" || event === "page_view") {
+    const dedupeKey = `${event}:${slug || window.location.pathname}`;
+    const now = Date.now();
+    const lastSent = recentViewTimestamps.get(dedupeKey) ?? 0;
+    if (now - lastSent < VIEW_DEDUPE_MS) return;
+    recentViewTimestamps.set(dedupeKey, now);
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const ref = params.get("ref") || params.get("utm_source") || "";
+  const utmMedium = params.get("utm_medium") || "";
+  const utmCampaign = params.get("utm_campaign") || "";
+
+  const payload = JSON.stringify({
+    event,
+    slug,
+    label,
+    targetUrl,
+    ref,
+    utmMedium,
+    utmCampaign,
+    referrer: document.referrer || "",
+    path: window.location.pathname,
+    visitorId: getOrCreateVisitorId(),
+  });
+
+  sendTrackingPayload(payload);
+}
+
+/** Tracks a non-job page visit (e.g. `/` or `/jobs`). */
+export function trackPageView(path: string): void {
+  trackJobEvent({
+    event: "page_view",
+    label: path,
+  });
 }

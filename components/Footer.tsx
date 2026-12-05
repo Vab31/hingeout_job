@@ -66,6 +66,14 @@ export function Footer() {
             <ul className="mt-3 space-y-2.5 text-sm text-slate-400">
               <li>
                 <Link
+                  href="/dashboard"
+                  className="transition-colors hover:text-sky-300"
+                >
+                  Analytics
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/sitemap.xml"
                   className="transition-colors hover:text-sky-300"
                 >

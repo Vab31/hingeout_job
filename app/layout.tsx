@@ -4,6 +4,7 @@ import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { MotionProvider } from "@/components/MotionPrimitives";
 import { Navbar } from "@/components/Navbar";
+import { SitePageTracker } from "@/components/SitePageTracker";
 import { SITE_CONFIG } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -44,6 +45,7 @@ export default function RootLayout({
           Skip to content
         </a>
         <MotionProvider>
+          <SitePageTracker />
           <Navbar />
           <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
             {children}
