@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getLocalTrackingEvents,
@@ -6,9 +6,14 @@ import {
   type TimeframeKey,
   type TrackingEventRecord,
 } from "@/lib/analytics";
+import { createRateLimiter, getClientIp } from "@/lib/api-utils";
+import { SITE_CONFIG } from "@/lib/site";
 
-const AUTH_COOKIE_NAME = "hingeout_dash_auth";
+const AUTH_COOKIE_NAME = "hingeout_dash_session";
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const VALID_TIMEFRAMES = new Set<TimeframeKey>(["7d", "30d", "all"]);
+
+const isLoginRateLimited = createRateLimiter(15 * 60 * 1000, 10);
 
 function safeCompare(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -17,17 +22,81 @@ function safeCompare(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
-function isAuthorized(request: NextRequest): boolean {
-  const requiredPass = process.env.DASHBOARD_PASSWORD?.trim();
-  if (!requiredPass) return true;
+function getConfiguredCredentials(): {
+  username: string;
+  password: string;
+  configured: boolean;
+} {
+  const username = (
+    process.env.DASHBOARD_USERNAME?.trim() || SITE_CONFIG.contactEmail
+  ).toLowerCase();
+  const password = process.env.DASHBOARD_PASSWORD?.trim() || "";
+  return {
+    username,
+    password,
+    configured: Boolean(username && password),
+  };
+}
 
-  const headerPass = request.headers.get("x-dashboard-password")?.trim() ?? "";
-  if (headerPass && safeCompare(headerPass, requiredPass)) return true;
+function signSessionToken(username: string, secret: string, nowMs: number): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      user: username,
+      exp: nowMs + SESSION_TTL_MS,
+    })
+  ).toString("base64url");
+  const sig = createHmac("sha256", `${username}:${secret}`)
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${sig}`;
+}
 
-  const cookiePass = request.cookies.get(AUTH_COOKIE_NAME)?.value ?? "";
-  if (cookiePass && safeCompare(cookiePass, requiredPass)) return true;
+function verifySessionToken(
+  token: string,
+  expectedUser: string,
+  secret: string,
+  nowMs = Date.now()
+): boolean {
+  const dotIndex = token.indexOf(".");
+  if (dotIndex <= 0) return false;
 
-  return false;
+  const payload = token.slice(0, dotIndex);
+  const sig = token.slice(dotIndex + 1);
+  if (!payload || !sig) return false;
+
+  const expectedSig = createHmac("sha256", `${expectedUser}:${secret}`)
+    .update(payload)
+    .digest("base64url");
+
+  if (!safeCompare(sig, expectedSig)) return false;
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8")
+    ) as { user?: string; exp?: number };
+    if (!parsed.user || !safeCompare(parsed.user, expectedUser)) return false;
+    if (typeof parsed.exp !== "number" || parsed.exp < nowMs) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isAuthorized(request: NextRequest): {
+  authorized: boolean;
+  configured: boolean;
+} {
+  const creds = getConfiguredCredentials();
+  if (!creds.configured) {
+    return { authorized: false, configured: false };
+  }
+
+  const token = request.cookies.get(AUTH_COOKIE_NAME)?.value ?? "";
+  if (token && verifySessionToken(token, creds.username, creds.password)) {
+    return { authorized: true, configured: true };
+  }
+
+  return { authorized: false, configured: true };
 }
 
 function normalizeRow(raw: Record<string, unknown>): TrackingEventRecord {
@@ -53,9 +122,36 @@ function normalizeRow(raw: Record<string, unknown>): TrackingEventRecord {
 }
 
 export async function POST(request: NextRequest) {
-  const requiredPass = process.env.DASHBOARD_PASSWORD?.trim();
-  if (!requiredPass) {
-    return NextResponse.json({ ok: true });
+  const now = Date.now();
+  const clientIp = getClientIp(request);
+  const rateCheck = isLoginRateLimited(clientIp, now);
+
+  if (rateCheck.limited) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Too many login attempts. Please wait a few minutes and try again.",
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateCheck.retryAfterSec),
+        },
+      }
+    );
+  }
+
+  const creds = getConfiguredCredentials();
+  if (!creds.configured) {
+    return NextResponse.json(
+      {
+        ok: false,
+        misconfigured: true,
+        error:
+          "Dashboard credentials are not configured. Set DASHBOARD_PASSWORD in environment variables.",
+      },
+      { status: 503 }
+    );
   }
 
   let body: Record<string, unknown>;
@@ -68,31 +164,59 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const submitted =
+  const submittedUser =
+    typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+  const submittedPass =
     typeof body.password === "string" ? body.password.trim() : "";
 
-  if (!submitted || !safeCompare(submitted, requiredPass)) {
+  if (
+    !submittedUser ||
+    !submittedPass ||
+    !safeCompare(submittedUser, creds.username) ||
+    !safeCompare(submittedPass, creds.password)
+  ) {
     return NextResponse.json(
-      { ok: false, error: "Incorrect dashboard password." },
+      { ok: false, error: "Invalid login or password." },
       { status: 401 }
     );
   }
 
+  const token = signSessionToken(creds.username, creds.password, now);
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(AUTH_COOKIE_NAME, requiredPass, {
+  response.cookies.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_TTL_MS / 1000,
+  });
+  return response;
+}
+
+export async function DELETE() {
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set(AUTH_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
   });
   return response;
 }
 
 export async function GET(request: NextRequest) {
-  if (!isAuthorized(request)) {
+  const auth = isAuthorized(request);
+  if (!auth.authorized) {
     return NextResponse.json(
-      { ok: false, locked: true, error: "Password required." },
+      {
+        ok: false,
+        locked: true,
+        misconfigured: !auth.configured,
+        error: auth.configured
+          ? "Sign in required."
+          : "Set DASHBOARD_PASSWORD in environment variables to enable dashboard login.",
+      },
       { status: 401 }
     );
   }

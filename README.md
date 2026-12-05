@@ -164,8 +164,9 @@ Track site-wide visits (`page_view`), job views (`job_view`), external Apply cli
 
    ```bash
    GOOGLE_SHEET_TRACKING_WEBHOOK_URL=https://script.google.com/macros/s/YOUR_TRACKING_SCRIPT_ID/exec
-   # Optional: lock /dashboard behind a password
-   DASHBOARD_PASSWORD=your-secret-passcode
+   # Required to sign into /dashboard
+   DASHBOARD_USERNAME=dharanastudy@gmail.com
+   DASHBOARD_PASSWORD=your-secret-password
    ```
 
 > Tip: Copied captions and LinkedIn share buttons automatically append `?ref=share` or `?ref=linkedin` to the job URL so you can filter visits by source in the `ref` column (you can also append custom tags like `?ref=whatsapp` or `?ref=telegram` when posting links manually).
@@ -180,5 +181,5 @@ Append one object to the `jobs` array in [`data/jobs.ts`](data/jobs.ts). The `/j
 
 1. Push branch `feature/blog-jobs-seo` (or merge to `main`) to GitHub/GitLab/Bitbucket.
 2. Import the repository in Vercel (**Add New → Project**).
-3. Add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EARLY_ACCESS_TO_EMAIL` (and optionally `GOOGLE_SHEET_WEBHOOK_URL`, `GOOGLE_SHEET_TRACKING_WEBHOOK_URL`, `DASHBOARD_PASSWORD`) under **Settings → Environment Variables**.
+3. Add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EARLY_ACCESS_TO_EMAIL`, `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD` (and optionally `GOOGLE_SHEET_WEBHOOK_URL`, `GOOGLE_SHEET_TRACKING_WEBHOOK_URL`) under **Settings → Environment Variables**.
 4. Deploy with the default Next.js build settings (`npm run build`).

@@ -8,7 +8,9 @@ import {
   Check,
   Copy,
   Eye,
+  EyeOff,
   Lock,
+  LogOut,
   MousePointerClick,
   RefreshCw,
   Share2,
@@ -19,6 +21,7 @@ import type { AnalyticsSummary, TimeframeKey } from "@/lib/analytics";
 interface AnalyticsApiResponse {
   ok: boolean;
   locked?: boolean;
+  misconfigured?: boolean;
   error?: string;
   source?: "google_sheet" | "local";
   needsWebhookSetup?: boolean;
@@ -134,11 +137,14 @@ function formatEventBadge(event: string): string {
 }
 
 export function AnalyticsDashboard() {
+  const usernameInputId = useId();
   const passwordInputId = useId();
   const [timeframe, setTimeframe] = useState<TimeframeKey>("30d");
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<AnalyticsApiResponse | null>(null);
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
@@ -204,8 +210,16 @@ export function AnalyticsDashboard() {
   const handleUnlock = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setAuthError("");
+
+    if (!username.trim()) {
+      setAuthError("Please enter your login email or username.");
+      document.getElementById(usernameInputId)?.focus();
+      return;
+    }
+
     if (!password.trim()) {
-      setAuthError("Please enter the dashboard password.");
+      setAuthError("Please enter your password.");
+      document.getElementById(passwordInputId)?.focus();
       return;
     }
 
@@ -214,20 +228,25 @@ export function AnalyticsDashboard() {
       const response = await fetch("/api/analytics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ username, password }),
       });
       const json = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !json.ok) {
-        setAuthError(json.error || "Incorrect password.");
+        setAuthError(json.error || "Invalid login or password.");
         return;
       }
       setPassword("");
       await refreshAnalytics(timeframe);
     } catch {
-      setAuthError("Network error while verifying password.");
+      setAuthError("Network error while signing in.");
     } finally {
       setUnlocking(false);
     }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/analytics", { method: "DELETE" });
+    setData({ ok: false, locked: true });
   };
 
   const handleCopyScript = async () => {
@@ -247,35 +266,90 @@ export function AnalyticsDashboard() {
           <Lock className="h-5 w-5" aria-hidden="true" />
         </div>
         <h2 className="mt-4 text-xl font-bold text-slate-100">
-          Dashboard locked
+          Admin sign in
         </h2>
         <p className="mt-1.5 text-sm text-slate-400">
-          Enter your `DASHBOARD_PASSWORD` to view Hingeout visitor stats.
+          Sign in with your dashboard username and password to view Hingeout
+          visitor analytics.
         </p>
 
-        <form onSubmit={handleUnlock} className="mt-6 space-y-4">
+        {data.misconfigured ? (
+          <p
+            role="status"
+            className="mt-4 rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-200"
+          >
+            Set <code className="font-semibold">DASHBOARD_PASSWORD</code> (and
+            optional <code className="font-semibold">DASHBOARD_USERNAME</code>)
+            in <code className="font-semibold">.env.local</code> or Vercel
+            Environment Variables to enable sign-in.
+          </p>
+        ) : null}
+
+        <form onSubmit={handleUnlock} noValidate className="mt-6 space-y-4">
+          <div>
+            <label
+              htmlFor={usernameInputId}
+              className="block text-sm font-medium text-slate-200"
+            >
+              Login / Email
+            </label>
+            <input
+              id={usernameInputId}
+              name="username"
+              type="text"
+              autoComplete="username"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={username}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                if (authError) setAuthError("");
+              }}
+              placeholder="dharanastudy@gmail.com"
+              className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400"
+            />
+          </div>
+
           <div>
             <label
               htmlFor={passwordInputId}
               className="block text-sm font-medium text-slate-200"
             >
-              Passcode
+              Password
             </label>
-            <input
-              id={passwordInputId}
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (authError) setAuthError("");
-              }}
-              aria-invalid={authError ? "true" : undefined}
-              className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 focus-visible:border-sky-400"
-            />
+            <div className="relative mt-1.5">
+              <input
+                id={passwordInputId}
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (authError) setAuthError("");
+                }}
+                aria-invalid={authError ? "true" : undefined}
+                className="min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] pr-12 pl-4 text-base text-slate-100 focus-visible:border-sky-400"
+              />
+              <button
+                type="button"
+                aria-pressed={showPassword}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute top-1/2 right-2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
             {authError ? (
-              <p role="alert" className="mt-1.5 text-xs text-rose-300">
+              <p role="alert" className="mt-2 text-xs text-rose-300">
                 {authError}
               </p>
             ) : null}
@@ -283,10 +357,10 @@ export function AnalyticsDashboard() {
 
           <button
             type="submit"
-            disabled={unlocking}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-sky-400 px-5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300 disabled:opacity-60"
+            disabled={unlocking || data.misconfigured}
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-sky-400 px-5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {unlocking ? "Unlocking..." : "Unlock dashboard"}
+            {unlocking ? "Signing in..." : "Sign in"}
           </button>
         </form>
       </div>
@@ -382,6 +456,15 @@ export function AnalyticsDashboard() {
               aria-hidden="true"
             />
             <span>Refresh</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-[#07090d] px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-rose-400/40 hover:text-rose-200"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Log out</span>
           </button>
         </div>
       </div>
