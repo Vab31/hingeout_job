@@ -34,6 +34,29 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "rolls-royce-intern-software-testing-diagnostic-pune",
+    title: "Intern – Software Testing & Diagnostic",
+    company: "Rolls-Royce",
+    location: "Pune, India",
+    workMode: "On-site",
+    type: "Internship",
+    level: "Fresher",
+    salary: "As per Company Standards",
+    description:
+      "Rolls-Royce Internship 2026 is inviting applications from fresh B.E / B.Tech graduates for the Intern – Software Testing & Diagnostic role in Pune, India. Apply your foundation in Electronic or Software Engineering across Python, C, C++, and CAN diagnostics while collaborating with teams working on power products and diesel engine systems.",
+    requirements: [
+      "Education: B.E / B.Tech (Graduation)",
+      "Experience: Freshers · Full-Time Internship",
+      "Proficient in Python, C, and C++, with an understanding of CAN (Controller Area Network)",
+      "Proficient with basic concepts of Electronic Engineering / Software Engineering (Computer Science)",
+      "Some understanding of diesel engines and power products is ideal",
+      "Strong analytical thinking, problem-solving, research, technical writing, and communication skills",
+    ],
+    applyUrl:
+      "https://careerten.com/rolls-royce-internship-2026-intern-software-testing-diagnostic",
+    postedAt: "2026-12-05",
+  },
+  {
     slug: "ey-associate-analyst-india",
     title: "Associate Analyst",
     company: "EY (Ernst & Young)",
