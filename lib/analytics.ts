@@ -37,6 +37,18 @@ export interface SourceBreakdownRow {
   visits: number;
 }
 
+export interface LivePageBreakdown {
+  path: string;
+  title: string;
+  visitors: number;
+}
+
+export interface LiveNowSummary {
+  activeVisitors: number;
+  windowMinutes: number;
+  activePages: LivePageBreakdown[];
+}
+
 export interface AnalyticsSummary {
   timeframe: TimeframeKey;
   totalEvents: number;
@@ -48,6 +60,7 @@ export interface AnalyticsSummary {
   applyClicks: number;
   shareClicks: number;
   applyRatePct: number;
+  liveNow: LiveNowSummary;
   dailySeries: DailyVisitPoint[];
   topPages: PageBreakdownRow[];
   topSources: SourceBreakdownRow[];
@@ -55,7 +68,46 @@ export interface AnalyticsSummary {
 }
 
 const MAX_LOCAL_EVENTS = 1000;
+const LIVE_WINDOW_MINUTES = 5;
+const LIVE_WINDOW_MS = LIVE_WINDOW_MINUTES * 60 * 1000;
+
 const localEventsBuffer: TrackingEventRecord[] = [];
+const liveVisitorsMap = new Map<
+  string,
+  { lastSeenMs: number; path: string; title: string }
+>();
+
+export function touchLiveVisitor(
+  visitorId: string,
+  path: string,
+  title?: string,
+  nowMs = Date.now()
+): void {
+  const key = visitorId.trim();
+  if (!key) return;
+
+  liveVisitorsMap.set(key, {
+    lastSeenMs: nowMs,
+    path: path || "/",
+    title:
+      title ||
+      (path === "/"
+        ? "Home (/)"
+        : path === "/jobs"
+          ? "Jobs Directory (/jobs)"
+          : path || "/"),
+  });
+
+  // Prune expired presence entries periodically.
+  if (liveVisitorsMap.size > 500) {
+    const cutoff = nowMs - LIVE_WINDOW_MS;
+    for (const [id, entry] of liveVisitorsMap.entries()) {
+      if (entry.lastSeenMs < cutoff) {
+        liveVisitorsMap.delete(id);
+      }
+    }
+  }
+}
 
 export function appendLocalTrackingEvent(record: TrackingEventRecord): void {
   localEventsBuffer.push(record);
@@ -221,6 +273,57 @@ export function summarizeTrackingEvents(
   const applyRatePct =
     totalVisits > 0 ? Math.round((applyClicks / totalVisits) * 1000) / 10 : 0;
 
+  // Compute live visitors over the last 5 minutes by merging Sheet events and in-memory heartbeats.
+  const liveCutoffMs = nowMs - LIVE_WINDOW_MS;
+  const activeByVisitor = new Map<
+    string,
+    { lastSeenMs: number; path: string; title: string }
+  >();
+
+  for (const item of events) {
+    if (!item.visitorId || !item.timestamp) continue;
+    const seenMs = Date.parse(item.timestamp);
+    if (Number.isNaN(seenMs) || seenMs < liveCutoffMs) continue;
+    const pathKey = item.path || (item.slug ? `/jobs/${item.slug}` : "/");
+    const existing = activeByVisitor.get(item.visitorId);
+    if (!existing || seenMs > existing.lastSeenMs) {
+      activeByVisitor.set(item.visitorId, {
+        lastSeenMs: seenMs,
+        path: pathKey,
+        title: getPageDisplayTitle(item),
+      });
+    }
+  }
+
+  for (const [id, entry] of liveVisitorsMap.entries()) {
+    if (entry.lastSeenMs < liveCutoffMs) {
+      liveVisitorsMap.delete(id);
+      continue;
+    }
+    const existing = activeByVisitor.get(id);
+    if (!existing || entry.lastSeenMs > existing.lastSeenMs) {
+      activeByVisitor.set(id, entry);
+    }
+  }
+
+  const activePageMap = new Map<string, LivePageBreakdown>();
+  for (const entry of activeByVisitor.values()) {
+    const existing = activePageMap.get(entry.path);
+    if (existing) {
+      existing.visitors += 1;
+    } else {
+      activePageMap.set(entry.path, {
+        path: entry.path,
+        title: entry.title,
+        visitors: 1,
+      });
+    }
+  }
+
+  const activePages = Array.from(activePageMap.values()).sort(
+    (a, b) => b.visitors - a.visitors
+  );
+
   return {
     timeframe,
     totalEvents: filtered.length,
@@ -232,6 +335,11 @@ export function summarizeTrackingEvents(
     applyClicks,
     shareClicks,
     applyRatePct,
+    liveNow: {
+      activeVisitors: activeByVisitor.size,
+      windowMinutes: LIVE_WINDOW_MINUTES,
+      activePages,
+    },
     dailySeries,
     topPages,
     topSources,

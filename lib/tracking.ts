@@ -2,7 +2,8 @@ export type TrackEventType =
   | "page_view"
   | "job_view"
   | "job_apply_click"
-  | "job_share_click";
+  | "job_share_click"
+  | "heartbeat";
 
 export type JobTrackEvent = TrackEventType;
 
@@ -112,4 +113,18 @@ export function trackPageView(path: string): void {
     event: "page_view",
     label: path,
   });
+}
+
+/** Sends a lightweight presence heartbeat without creating a Sheet log row. */
+export function sendPresenceHeartbeat(path: string): void {
+  if (typeof window === "undefined") return;
+  if (document.visibilityState !== "visible") return;
+
+  const payload = JSON.stringify({
+    event: "heartbeat",
+    path,
+    visitorId: getOrCreateVisitorId(),
+  });
+
+  sendTrackingPayload(payload);
 }

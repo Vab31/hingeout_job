@@ -142,6 +142,7 @@ export function AnalyticsDashboard() {
   const [authError, setAuthError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   const fetchAnalytics = useCallback(async (range: TimeframeKey) => {
     try {
@@ -178,6 +179,21 @@ export function AnalyticsDashboard() {
       active = false;
     };
   }, [timeframe, fetchAnalytics]);
+
+  useEffect(() => {
+    if (!autoRefresh || data?.locked) return;
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void fetchAnalytics(timeframe).then((json) => {
+        setData(json);
+      });
+    }, 15_000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [autoRefresh, data?.locked, timeframe, fetchAnalytics]);
 
   const handleTimeframeChange = (nextRange: TimeframeKey) => {
     if (nextRange === timeframe) return;
@@ -338,6 +354,25 @@ export function AnalyticsDashboard() {
 
           <button
             type="button"
+            onClick={() => setAutoRefresh((prev) => !prev)}
+            aria-pressed={autoRefresh}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-colors ${
+              autoRefresh
+                ? "border-sky-400/40 bg-sky-500/10 text-sky-300"
+                : "border-slate-700 bg-[#07090d] text-slate-300 hover:border-slate-600"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${
+                autoRefresh ? "bg-sky-400" : "bg-slate-500"
+              }`}
+            />
+            <span>Live 15s</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => void refreshAnalytics(timeframe)}
             disabled={loading}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-[#07090d] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:text-sky-300 disabled:opacity-60"
@@ -411,6 +446,59 @@ export function AnalyticsDashboard() {
 
       {summary ? (
         <>
+          {/* Live Visitors Banner */}
+          <section
+            aria-label="Live visitors"
+            className="rounded-2xl border border-sky-400/30 bg-[#0e131b] p-5 shadow-[0_0_40px_-18px_rgba(56,189,248,0.28)] sm:p-6"
+          >
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3.5">
+                <span className="relative flex h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75 motion-safe:animate-ping" />
+                  <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-sky-400" />
+                </span>
+                <div>
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    <span className="text-2xl font-bold tracking-tight text-slate-50 sm:text-3xl">
+                      {summary.liveNow.activeVisitors}
+                    </span>
+                    <span className="text-sm font-semibold text-sky-300">
+                      {summary.liveNow.activeVisitors === 1
+                        ? "live visitor on site right now"
+                        : "live visitors on site right now"}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    Active in the last {summary.liveNow.windowMinutes} minutes
+                    (updated automatically every 15s while open)
+                  </p>
+                </div>
+              </div>
+
+              {summary.liveNow.activePages.length > 0 ? (
+                <ul className="flex flex-wrap gap-2" aria-label="Pages currently being viewed">
+                  {summary.liveNow.activePages.map((page) => (
+                    <li key={page.path}>
+                      <Link
+                        href={page.path}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-[#07090d] px-3 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:text-sky-300"
+                      >
+                        <span className="max-w-44 truncate">{page.title}</span>
+                        <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 text-[11px] font-bold text-sky-300">
+                          {page.visitors}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <span className="text-xs text-slate-500">
+                  No active visitors in the last {summary.liveNow.windowMinutes} min
+                </span>
+              )}
+            </div>
+          </section>
+
           {/* 4 Summary KPI Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <article className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getJobBySlug } from "@/data/jobs";
 import {
   appendLocalTrackingEvent,
+  touchLiveVisitor,
   type TrackingEventRecord,
 } from "@/lib/analytics";
 import { createRateLimiter, getClientIp, sanitizeField } from "@/lib/api-utils";
@@ -11,6 +12,7 @@ const VALID_EVENTS = new Set([
   "job_view",
   "job_apply_click",
   "job_share_click",
+  "heartbeat",
 ]);
 
 const isRateLimited = createRateLimiter(10 * 60 * 1000, 120);
@@ -53,6 +55,32 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const visitorId = sanitizeField(body.visitorId, 80);
+
+  if (event === "heartbeat") {
+    if (!path || !path.startsWith("/")) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid page path." },
+        { status: 400 }
+      );
+    }
+
+    let heartbeatTitle: string | undefined;
+    if (path.startsWith("/jobs/")) {
+      const slugFromPath = path.slice("/jobs/".length);
+      const job = getJobBySlug(slugFromPath);
+      if (job) {
+        heartbeatTitle = `${job.title} (${job.company})`;
+      }
+    }
+
+    touchLiveVisitor(visitorId, path, heartbeatTitle, now);
+    return NextResponse.json({
+      ok: true,
+      mode: "live-presence",
+    });
+  }
+
   let resolvedSlug = "";
   let jobTitle = "";
   let company = "";
@@ -77,6 +105,8 @@ export async function POST(request: NextRequest) {
     company = job.company;
   }
 
+  const resolvedPath = path || (resolvedSlug ? `/jobs/${resolvedSlug}` : "/");
+
   const record: TrackingEventRecord = {
     timestamp: new Date(now).toISOString(),
     event,
@@ -89,11 +119,17 @@ export async function POST(request: NextRequest) {
     utmMedium: sanitizeField(body.utmMedium, 100),
     utmCampaign: sanitizeField(body.utmCampaign, 120),
     referrer: sanitizeField(body.referrer, 400),
-    path: path || (resolvedSlug ? `/jobs/${resolvedSlug}` : "/"),
+    path: resolvedPath,
     userAgent: sanitizeField(request.headers.get("user-agent"), 240),
-    visitorId: sanitizeField(body.visitorId, 80),
+    visitorId,
   };
 
+  touchLiveVisitor(
+    visitorId,
+    resolvedPath,
+    jobTitle ? `${jobTitle} (${company})` : undefined,
+    now
+  );
   appendLocalTrackingEvent(record);
 
   const webhookUrl = process.env.GOOGLE_SHEET_TRACKING_WEBHOOK_URL?.trim();
