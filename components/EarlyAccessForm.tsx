@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 
-type InterestOption = "Building with AI" | "Jobs & internships" | "Both";
+type InterestOption = "Internships" | "Full-time jobs" | "Both";
 
 interface FormValues {
   fullName: string;
@@ -41,8 +41,8 @@ const YEAR_OPTIONS = [
 ];
 
 const INTEREST_OPTIONS: InterestOption[] = [
-  "Building with AI",
-  "Jobs & internships",
+  "Internships",
+  "Full-time jobs",
   "Both",
 ];
 
@@ -178,11 +178,11 @@ export function EarlyAccessForm() {
         </div>
 
         <h3 className="mt-4 text-2xl font-bold tracking-tight text-slate-50">
-          You&apos;re on the early-access list, {submittedName}.
+          You&apos;re subscribed for job alerts, {submittedName}.
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-300">
-          We saved your details for the first cohort invite and will reach out
-          when Week 1 opens.
+          We saved your preferences and will notify you when new off-campus
+          drives, internships, and early-career openings go live.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -426,7 +426,7 @@ export function EarlyAccessForm() {
           rows={3}
           value={values.message}
           onChange={(e) => handleChange("message", e.target.value)}
-          placeholder="Tell us about an AI project you are building or the roles you are targeting..."
+          placeholder="Tell us which roles, locations, or companies you are targeting..."
           className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 py-3 text-base text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400"
         />
       </div>
@@ -454,7 +454,7 @@ export function EarlyAccessForm() {
             </>
           ) : (
             <>
-              <span>Request early access</span>
+              <span>Get job alerts</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </>
           )}

@@ -9,14 +9,21 @@ export interface EarlyAccessPayload {
   phone: string;
   college: string;
   yearOfStudy: string;
-  interest: "Building with AI" | "Jobs & internships" | "Both";
+  interest:
+    | "Internships"
+    | "Full-time jobs"
+    | "Jobs & internships"
+    | "Building with AI"
+    | "Both";
   message?: string;
   website?: string; // Honeypot field
 }
 
 const VALID_INTERESTS = new Set([
-  "Building with AI",
+  "Internships",
+  "Full-time jobs",
   "Jobs & internships",
+  "Building with AI",
   "Both",
 ]);
 

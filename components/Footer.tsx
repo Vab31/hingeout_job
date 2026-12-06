@@ -34,13 +34,21 @@ export function Footer() {
             </h2>
             <ul className="mt-3 space-y-2.5 text-sm text-slate-400">
               <li>
-                <Link href="/#about" className="transition-colors hover:text-sky-300">
-                  About
+                <Link href="/jobs" className="transition-colors hover:text-sky-300">
+                  Browse jobs
                 </Link>
               </li>
               <li>
-                <Link href="/jobs" className="transition-colors hover:text-sky-300">
-                  Browse jobs
+                <Link
+                  href="/#latest-jobs"
+                  className="transition-colors hover:text-sky-300"
+                >
+                  Latest opportunities
+                </Link>
+              </li>
+              <li>
+                <Link href="/#about" className="transition-colors hover:text-sky-300">
+                  About
                 </Link>
               </li>
               <li>
@@ -48,7 +56,7 @@ export function Footer() {
                   href="/#early-access"
                   className="transition-colors hover:text-sky-300"
                 >
-                  Early access
+                  Job alerts
                 </Link>
               </li>
               <li>
@@ -102,7 +110,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-slate-800/70 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
           <p>© {year} {SITE_CONFIG.name}. All rights reserved.</p>
-          <p>Built for student AI builders & early-career talent.</p>
+          <p>Built for students, freshers &amp; early-career job seekers.</p>
         </div>
       </div>
     </footer>

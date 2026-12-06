@@ -7,29 +7,29 @@ interface FaqItem {
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    question: "Is it free?",
+    question: "Is Hingeout free for job seekers?",
     answer:
-      "Yes. Discovering AI builds, submitting your projects to the weekly board, browsing jobs, and joining early access are completely free for students and builders.",
+      "Yes. Browsing open jobs, off-campus drives, internships, and subscribing to job alerts on Hingeout is completely free for students and early-career candidates.",
   },
   {
-    question: "When does it launch?",
+    question: "How do I apply to listed jobs and internships?",
     answer:
-      "We are onboarding our founding student cohort over the next few weeks before opening weekly public leaderboards. Early-access signups get first priority.",
+      "Open any role card to view eligibility, skills, and compensation details, then click the direct Apply link to submit your application on the company's official careers page.",
   },
   {
-    question: "Who can join?",
+    question: "Who are these opportunities for?",
     answer:
-      "College students, recent grads, and early-career builders shipping AI tools, agents, research demos, or weekend prototypes—whether it is your first build or your tenth.",
+      "College students, freshers (2025/2026 grads), interns, and early-career engineers or analysts looking for verified off-campus and full-time openings.",
   },
   {
-    question: "What happens after I sign up?",
+    question: "What happens after I sign up for job alerts?",
     answer:
-      "Your details go straight into our onboarding queue, and we will email you when your cohort opens with your launch invite and relevant roles.",
+      "Your preferences are sent to our team so we can notify you by email when new off-campus drives, internships, and early-career roles matching your profile are posted.",
   },
   {
-    question: "Can I submit a class project or hackathon build?",
+    question: "Why do some older listings show as Closed?",
     answer:
-      "Absolutely. As long as people can try or inspect what you built (a live demo, repo, or short walkthrough), it belongs on the weekly board.",
+      "Once a role passes its application deadline or closes, we mark it as Closed so you never waste time applying to expired links, while keeping the page archived for reference.",
   },
 ];
 

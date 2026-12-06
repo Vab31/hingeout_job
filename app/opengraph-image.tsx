@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { SITE_CONFIG } from "@/lib/site";
 
-export const alt = `${SITE_CONFIG.name} — Weekly Ranked AI Builds & Student Early Access`;
+export const alt = `${SITE_CONFIG.name} — ${SITE_CONFIG.tagline}`;
 export const size = {
   width: 1200,
   height: 630,
@@ -72,7 +72,7 @@ export default function OpenGraphImage() {
               fontWeight: 600,
             }}
           >
-            Launching soon
+            Jobs &amp; Internships
           </span>
         </div>
 
@@ -86,7 +86,7 @@ export default function OpenGraphImage() {
               maxWidth: "960px",
             }}
           >
-            Discover and showcase the best things built with AI.
+            Verified jobs, internships, and off-campus opportunities.
           </div>
           <div
             style={{
@@ -95,8 +95,8 @@ export default function OpenGraphImage() {
               maxWidth: "860px",
             }}
           >
-            Weekly ranked student AI builds, community upvotes, and curated
-            early-career tech roles.
+            Direct apply links, curated fresher drives, and early-career roles
+            updated regularly.
           </div>
         </div>
 
@@ -111,8 +111,10 @@ export default function OpenGraphImage() {
             color: "#38bdf8",
           }}
         >
-          <span>hingeout.dev</span>
-          <span style={{ color: "#94a3b8" }}>Early access & curated tech jobs</span>
+          <span>hingeout.com</span>
+          <span style={{ color: "#94a3b8" }}>
+            Browse open roles &amp; job alerts
+          </span>
         </div>
       </div>
     ),

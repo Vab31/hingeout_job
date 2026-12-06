@@ -1,11 +1,11 @@
 export const SITE_CONFIG = {
   name: "Hingeout",
-  tagline: "Weekly ranked AI builds & early-career tech jobs.",
+  tagline: "Curated jobs, internships & early-career opportunities.",
   description:
-    "Discover and showcase the best things students and builders create with AI—ranked weekly, paired with curated early-career tech jobs.",
+    "Discover verified off-campus jobs, internships, and early-career opportunities across engineering, analytics, and product—updated regularly on Hingeout.",
   url: "https://hingeout.dev",
   waitlistMailto:
-    "mailto:dharanastudy@gmail.com?subject=Hingeout%20Products%20Waitlist&body=Please%20add%20me%20to%20the%20Hingeout%20early%20access%20waitlist.",
+    "mailto:dharanastudy@gmail.com?subject=Hingeout%20Job%20Alerts&body=Please%20add%20me%20to%20Hingeout%20job%20and%20internship%20alerts.",
   contactEmail: "dharanastudy@gmail.com",
   twitterHandle: "@hingeout",
   socials: {

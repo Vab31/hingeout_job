@@ -1,6 +1,8 @@
 # Hingeout Platform
 
-A weekly ranked board for student and early-career AI builds, paired with a curated jobs directory and organic SEO setup (Next.js App Router, TypeScript, Tailwind CSS, Framer Motion).
+A curated jobs, internships, and early-career opportunities platform with organic SEO, email job alerts, and private visitor analytics (Next.js App Router, TypeScript, Tailwind CSS, Framer Motion).
+
+> Note: The archived "Show Your Product" / weekly AI builds leaderboard phase is preserved on Git branch `archive/ai-builds-leaderboard`.
 
 ## Running Locally
 
@@ -18,7 +20,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Receiving Early-Access Signups in Your Email Inbox (Gmail SMTP + App Password)
 
-`/api/early-access` uses `nodemailer` over SMTP so every **"Claim your spot before Week 1 opens"** submission arrives straight in your Gmail inbox with **Reply-To** set to the applicant's email:
+`/api/early-access` uses `nodemailer` over SMTP so every job alert signup arrives straight in your Gmail inbox with **Reply-To** set to the applicant's email:
 
 1. Enable **2-Step Verification** on your Google Account (`dharanastudy@gmail.com`).
 2. Create a 16-character **App Password** under **Google Account → Security → App passwords**.

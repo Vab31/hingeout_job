@@ -7,9 +7,10 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
 const navLinks = [
-  { href: "/#about", label: "About" },
+  { href: "/", label: "Home" },
   { href: "/jobs", label: "Jobs" },
-  { href: "/#early-access", label: "Early Access" },
+  { href: "/#about", label: "About" },
+  { href: "/#early-access", label: "Job Alerts" },
 ];
 
 const emptySubscribe = () => () => {};
@@ -53,6 +54,7 @@ export function Navbar() {
   };
 
   const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
     if (href === "/jobs") return pathname === "/jobs" || pathname.startsWith("/jobs/");
     return false;
   };
@@ -98,10 +100,10 @@ export function Navbar() {
           </ul>
 
           <Link
-            href="/#early-access"
+            href="/jobs"
             className="hidden min-h-10 items-center rounded-xl bg-sky-400 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300 md:inline-flex"
           >
-            Get early access
+            Browse jobs
           </Link>
 
           <button
@@ -159,11 +161,11 @@ export function Navbar() {
               })}
               <li className="pt-1">
                 <Link
-                  href="/#early-access"
+                  href="/jobs"
                   onClick={closeMobileMenu}
                   className="flex min-h-11 items-center justify-center rounded-xl bg-sky-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300"
                 >
-                  Get early access
+                  Browse jobs
                 </Link>
               </li>
             </ul>

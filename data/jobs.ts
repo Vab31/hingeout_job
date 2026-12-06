@@ -292,6 +292,11 @@ export function getLatestJobs(limit = 4): Job[] {
   return getSortedJobs().slice(0, limit);
 }
 
+export function getActiveJobs(limit?: number): Job[] {
+  const active = getSortedJobs().filter((job) => !isJobExpired(job));
+  return typeof limit === "number" ? active.slice(0, limit) : active;
+}
+
 export function getJobBySlug(slug: string): Job | undefined {
   return jobs.find((job) => job.slug === slug);
 }
