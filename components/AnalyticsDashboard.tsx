@@ -1,367 +1,264 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type CSSProperties, type FormEvent } from "react";
-import Link from "next/link";
 import {
   Activity,
   BarChart3,
-  Check,
-  Copy,
+  ExternalLink,
   Eye,
-  EyeOff,
   Lock,
   LogOut,
   MousePointerClick,
   RefreshCw,
   Share2,
+  UserPlus,
   Users,
 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Skeleton } from "@/components/ui/Skeleton";
 import type { AnalyticsSummary, TimeframeKey } from "@/lib/analytics";
+import type { EarlyAccessSignupsSummary } from "@/lib/mongodb";
 
 interface AnalyticsApiResponse {
   ok: boolean;
   locked?: boolean;
   misconfigured?: boolean;
   error?: string;
-  source?: "google_sheet" | "local";
+  source?: "mongodb" | "google_sheet" | "local";
   needsWebhookSetup?: boolean;
   needsDoGetSetup?: boolean;
   summary?: AnalyticsSummary;
+  signupsSummary?: EarlyAccessSignupsSummary | null;
 }
 
-const APPS_SCRIPT_SNIPPET = `function doPost(e) {
-  try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-    var data = JSON.parse(e.postData.contents || "{}");
-
-    sheet.appendRow([
-      data.timestamp || new Date().toISOString(),
-      data.event || "",
-      data.slug || "",
-      data.jobTitle || "",
-      data.company || "",
-      data.label || "",
-      data.targetUrl || "",
-      data.ref || "",
-      data.utmMedium || "",
-      data.utmCampaign || "",
-      data.referrer || "",
-      data.path || "",
-      data.userAgent || "",
-      data.visitorId || "",
-    ]);
-
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: true }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doGet(e) {
-  try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-    var values = sheet.getDataRange().getValues();
-    if (values.length <= 1) {
-      return ContentService
-        .createTextOutput(JSON.stringify({ ok: true, rows: [] }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-
-    var headers = values[0];
-    var rows = [];
-    var limit = Math.min(Number((e && e.parameter && e.parameter.limit) || 2500), values.length - 1);
-    var start = Math.max(1, values.length - limit);
-
-    for (var i = start; i < values.length; i++) {
-      var rowObj = {};
-      for (var j = 0; j < headers.length; j++) {
-        rowObj[String(headers[j]).trim()] = values[i][j];
-      }
-      rows.push(rowObj);
-    }
-
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, rows: rows }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}`;
-
-const TIMEFRAME_OPTIONS: Array<{ key: TimeframeKey; label: string }> = [
+const TIMEFRAMES: Array<{ key: TimeframeKey; label: string }> = [
   { key: "7d", label: "Last 7 days" },
   { key: "30d", label: "Last 30 days" },
   { key: "all", label: "All time" },
 ];
 
-function formatShortDate(isoDate: string): string {
-  const parsed = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(parsed);
-}
-
-function formatEventTime(timestamp: string): string {
-  const parsed = new Date(timestamp);
-  if (Number.isNaN(parsed.getTime())) return timestamp;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(parsed);
-}
-
-function formatEventBadge(event: string): string {
-  switch (event) {
-    case "page_view":
-      return "Page visit";
-    case "job_view":
-      return "Job view";
-    case "job_apply_click":
-      return "Apply click";
-    case "job_share_click":
-      return "Share click";
-    default:
-      return event;
-  }
-}
-
 export function AnalyticsDashboard() {
-  const usernameInputId = useId();
-  const passwordInputId = useId();
   const [timeframe, setTimeframe] = useState<TimeframeKey>("30d");
   const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [misconfigured, setMisconfigured] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<AnalyticsApiResponse | null>(null);
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [authError, setAuthError] = useState("");
-  const [unlocking, setUnlocking] = useState(false);
-  const [copiedScript, setCopiedScript] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const fetchAnalytics = useCallback(async (range: TimeframeKey) => {
-    try {
-      const response = await fetch(`/api/analytics?range=${range}`, {
-        cache: "no-store",
-      });
-      return (await response.json()) as AnalyticsApiResponse;
-    } catch {
-      return {
-        ok: false,
-        error: "Unable to load analytics right now. Please try again.",
-      } satisfies AnalyticsApiResponse;
-    }
-  }, []);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginPending, setLoginPending] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
-  const refreshAnalytics = useCallback(
-    async (range: TimeframeKey) => {
-      setLoading(true);
-      const json = await fetchAnalytics(range);
-      setData(json);
-      setLoading(false);
+  const fetchAnalytics = useCallback(
+    async (range: TimeframeKey, silent = false) => {
+      if (!silent) setLoading(true);
+      setError(null);
+
+      try {
+        const res = await fetch(`/api/analytics?range=${range}`, {
+          cache: "no-store",
+        });
+        const payload = (await res.json()) as AnalyticsApiResponse;
+
+        if (res.status === 401 || payload.locked) {
+          setAuthRequired(true);
+          setMisconfigured(Boolean(payload.misconfigured));
+          setData(null);
+          return;
+        }
+
+        if (!res.ok || !payload.ok) {
+          setError(payload.error || "Failed to load analytics.");
+          return;
+        }
+
+        setAuthRequired(false);
+        setData(payload);
+      } catch {
+        setError("Network error while loading analytics.");
+      } finally {
+        if (!silent) setLoading(false);
+      }
     },
-    [fetchAnalytics]
+    [],
   );
 
   useEffect(() => {
     let active = true;
-    void fetchAnalytics(timeframe).then((json) => {
-      if (!active) return;
-      setData(json);
-      setLoading(false);
-    });
+
+    async function loadInitial() {
+      try {
+        const res = await fetch(`/api/analytics?range=${timeframe}`, {
+          cache: "no-store",
+        });
+        const payload = (await res.json()) as AnalyticsApiResponse;
+        if (!active) return;
+
+        if (res.status === 401 || payload.locked) {
+          setAuthRequired(true);
+          setMisconfigured(Boolean(payload.misconfigured));
+          setData(null);
+          return;
+        }
+
+        if (!res.ok || !payload.ok) {
+          setError(payload.error || "Failed to load analytics.");
+          return;
+        }
+
+        setAuthRequired(false);
+        setData(payload);
+      } catch {
+        if (active) {
+          setError("Network error while loading analytics.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadInitial();
     return () => {
       active = false;
     };
-  }, [timeframe, fetchAnalytics]);
+  }, [timeframe]);
 
   useEffect(() => {
-    if (!autoRefresh || data?.locked) return;
+    if (!autoRefresh || authRequired) return;
+    const interval = setInterval(() => {
+      void fetchAnalytics(timeframe, true);
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [autoRefresh, authRequired, fetchAnalytics, timeframe]);
 
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      void fetchAnalytics(timeframe).then((json) => {
-        setData(json);
-      });
-    }, 15_000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [autoRefresh, data?.locked, timeframe, fetchAnalytics]);
-
-  const handleTimeframeChange = (nextRange: TimeframeKey) => {
-    if (nextRange === timeframe) return;
-    setLoading(true);
-    setTimeframe(nextRange);
-  };
-
-  const handleUnlock = async (event: FormEvent<HTMLFormElement>) => {
+  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setAuthError("");
+    setLoginPending(true);
+    setLoginError(null);
 
-    if (!username.trim()) {
-      setAuthError("Please enter your login email or username.");
-      document.getElementById(usernameInputId)?.focus();
-      return;
-    }
-
-    if (!password.trim()) {
-      setAuthError("Please enter your password.");
-      document.getElementById(passwordInputId)?.focus();
-      return;
-    }
-
-    setUnlocking(true);
     try {
-      const response = await fetch("/api/analytics", {
+      const res = await fetch("/api/analytics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
-      const json = (await response.json()) as { ok?: boolean; error?: string };
-      if (!response.ok || !json.ok) {
-        setAuthError(json.error || "Invalid login or password.");
+      const payload = (await res.json()) as { error?: string; ok?: boolean };
+      if (!res.ok || !payload.ok) {
+        setLoginError(payload.error || "Sign in failed.");
         return;
       }
+
       setPassword("");
-      await refreshAnalytics(timeframe);
+      await fetchAnalytics(timeframe);
     } catch {
-      setAuthError("Network error while signing in.");
+      setLoginError("Unable to reach authentication service.");
     } finally {
-      setUnlocking(false);
+      setLoginPending(false);
     }
-  };
+  }
 
-  const handleLogout = async () => {
+  async function handleSignOut() {
     await fetch("/api/analytics", { method: "DELETE" });
-    setData({ ok: false, locked: true });
-  };
+    setAuthRequired(true);
+    setData(null);
+  }
 
-  const handleCopyScript = async () => {
-    try {
-      await navigator.clipboard.writeText(APPS_SCRIPT_SNIPPET);
-      setCopiedScript(true);
-      setTimeout(() => setCopiedScript(false), 2200);
-    } catch {
-      setCopiedScript(false);
-    }
-  };
-
-  if (data?.locked) {
+  if (loading && !data && !authRequired) {
     return (
-      <div className="mx-auto max-w-md rounded-2xl border border-slate-800/90 bg-[#0e131b] p-6 sm:p-8">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/30 bg-sky-500/10 text-sky-300">
-          <Lock className="h-5 w-5" aria-hidden="true" />
+      <div className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs"
+            >
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="mt-3 h-8 w-20" />
+            </div>
+          ))}
         </div>
-        <h2 className="mt-4 text-xl font-bold text-slate-100">
-          Admin sign in
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+          <Skeleton className="h-48 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (authRequired) {
+    return (
+      <div className="mx-auto max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-8">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-[#4F46E5]">
+          <Lock aria-hidden="true" className="h-5 w-5" />
+        </div>
+
+        <h2 className="mt-4 text-xl font-semibold text-[#0F172A]">
+          Sign in to Visitor Dashboard
         </h2>
-        <p className="mt-1.5 text-sm text-slate-400">
-          Sign in with your dashboard username and password to view Hingeout
-          visitor analytics.
+        <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
+          Enter your administrator credentials to view live traffic, job views, and
+          external apply metrics.
         </p>
 
-        {data.misconfigured ? (
-          <p
+        {misconfigured ? (
+          <div
             role="status"
-            className="mt-4 rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-200"
+            className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-[#D97706]"
           >
-            Set <code className="font-semibold">DASHBOARD_PASSWORD</code> (and
-            optional <code className="font-semibold">DASHBOARD_USERNAME</code>)
-            in <code className="font-semibold">.env.local</code> or Vercel
-            Environment Variables to enable sign-in.
-          </p>
+            Dashboard credentials are not configured. Set{" "}
+            <code>DASHBOARD_PASSWORD</code> in environment variables.
+          </div>
         ) : null}
 
-        <form onSubmit={handleUnlock} noValidate className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor={usernameInputId}
-              className="block text-sm font-medium text-slate-200"
-            >
-              Login / Email
-            </label>
-            <input
-              id={usernameInputId}
-              name="username"
-              type="text"
-              autoComplete="username"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              value={username}
-              onChange={(e) => {
-                setUsername(e.target.value);
-                if (authError) setAuthError("");
-              }}
-              placeholder="dharanastudy@gmail.com"
-              className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400"
-            />
-          </div>
+        <form onSubmit={handleLogin} className="mt-6 space-y-4">
+          <Input
+            id="dash-username"
+            name="username"
+            type="email"
+            label="Admin email"
+            placeholder="admin@hingeout.com"
+            required
+            autoComplete="username"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+          />
 
-          <div>
-            <label
-              htmlFor={passwordInputId}
-              className="block text-sm font-medium text-slate-200"
-            >
-              Password
-            </label>
-            <div className="relative mt-1.5">
-              <input
-                id={passwordInputId}
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (authError) setAuthError("");
-                }}
-                aria-invalid={authError ? "true" : undefined}
-                className="min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] pr-12 pl-4 text-base text-slate-100 focus-visible:border-sky-400"
-              />
-              <button
-                type="button"
-                aria-pressed={showPassword}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute top-1/2 right-2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            {authError ? (
-              <p role="alert" className="mt-2 text-xs text-rose-300">
-                {authError}
-              </p>
-            ) : null}
-          </div>
+          <Input
+            id="dash-password"
+            name="password"
+            type="password"
+            label="Password"
+            placeholder="••••••••"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
 
-          <button
+          {loginError ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#DC2626]"
+            >
+              {loginError}
+            </p>
+          ) : null}
+
+          <Button
             type="submit"
-            disabled={unlocking || data.misconfigured}
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-sky-400 px-5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-60"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={loginPending || misconfigured}
           >
-            {unlocking ? "Signing in..." : "Sign in"}
-          </button>
+            {loginPending ? "Signing in..." : "Sign In"}
+          </Button>
         </form>
       </div>
     );
@@ -370,540 +267,457 @@ export function AnalyticsDashboard() {
   const summary = data?.summary;
   const maxDailyVisits = Math.max(
     1,
-    ...(summary?.dailySeries.map((d) => d.visits) ?? [1])
+    ...(summary?.dailySeries.map((point) => point.visits) ?? [1]),
   );
 
   return (
-    <div className="space-y-8">
-      {/* Controls & Status Bar */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800/90 bg-[#0e131b] p-4 sm:flex-row sm:items-center sm:p-5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
-              data?.source === "google_sheet"
-                ? "border-sky-400/35 bg-sky-500/10 text-sky-300"
-                : "border-slate-700 bg-slate-800/80 text-slate-300"
-            }`}
-          >
-            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {data?.source === "google_sheet"
-                ? "Connected to Google Sheet"
-                : "Local session preview"}
-            </span>
-          </span>
-
-          {summary ? (
-            <span className="text-xs text-slate-400">
-              {summary.totalEvents} total events logged
-            </span>
-          ) : null}
+    <div className="space-y-6">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          {TIMEFRAMES.map((item) => (
+            <Button
+              key={item.key}
+              variant={timeframe === item.key ? "primary" : "outline"}
+              size="sm"
+              onClick={() => setTimeframe(item.key)}
+            >
+              {item.label}
+            </Button>
+          ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Timeframe"
-            className="inline-flex rounded-xl border border-slate-800 bg-[#07090d] p-1"
-          >
-            {TIMEFRAME_OPTIONS.map((opt) => {
-              const active = timeframe === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => handleTimeframeChange(opt.key)}
-                  aria-pressed={active}
-                  className={`min-h-9 rounded-lg px-3 text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-sky-400 text-slate-950"
-                      : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
+          <Button
+            variant={autoRefresh ? "softSuccess" : "outline"}
+            size="sm"
             onClick={() => setAutoRefresh((prev) => !prev)}
-            aria-pressed={autoRefresh}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-colors ${
-              autoRefresh
-                ? "border-sky-400/40 bg-sky-500/10 text-sky-300"
-                : "border-slate-700 bg-[#07090d] text-slate-300 hover:border-slate-600"
-            }`}
           >
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${
-                autoRefresh ? "bg-sky-400" : "bg-slate-500"
-              }`}
-            />
-            <span>Live 15s</span>
-          </button>
+            <Activity aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>{autoRefresh ? "Live 15s" : "Paused"}</span>
+          </Button>
 
-          <button
-            type="button"
-            onClick={() => void refreshAnalytics(timeframe)}
-            disabled={loading}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-[#07090d] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:text-sky-300 disabled:opacity-60"
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void fetchAnalytics(timeframe)}
           >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
+            <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
             <span>Refresh</span>
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-[#07090d] px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-rose-400/40 hover:text-rose-200"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Log out</span>
-          </button>
+          <Button variant="ghost" size="sm" onClick={handleSignOut}>
+            <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </Button>
         </div>
       </div>
 
-      {/* Setup Banner when doGet() isn't deployed in Google Apps Script yet */}
-      {(data?.needsDoGetSetup || data?.needsWebhookSetup) && (
-        <div className="rounded-2xl border border-sky-400/30 bg-[#0e131b] p-5 sm:p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div>
-              <h2 className="text-base font-semibold text-slate-100">
-                {data.needsWebhookSetup
-                  ? "Connect your Google Sheet webhook to persist visits"
-                  : "Enable Google Sheet reading (add doGet to Apps Script)"}
-              </h2>
-              <p className="mt-1 max-w-2xl text-sm text-slate-400">
-                {data.needsWebhookSetup
-                  ? "Set GOOGLE_SHEET_TRACKING_WEBHOOK_URL in .env.local and Vercel to persist visits across sessions. Right now you are seeing events from the current server session."
-                  : "Your sheet is already receiving POST tracking events, but your Apps Script needs the doGet(e) function below so this dashboard can read historical rows back from Google Sheets."}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCopyScript}
-                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 transition-colors hover:bg-sky-500/20"
-              >
-                {copiedScript ? (
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{copiedScript ? "Copied script" : "Copy Apps Script"}</span>
-              </button>
-              <span role="status" aria-live="polite" className="sr-only">
-                {copiedScript ? "Apps Script copied to clipboard" : ""}
-              </span>
-            </div>
-          </div>
-
-          <details className="faq-details mt-4 rounded-xl border border-slate-800 bg-[#07090d]">
-            <summary className="faq-summary cursor-pointer px-4 py-3 text-xs font-semibold text-slate-300 hover:text-sky-300">
-              View updated Apps Script code (also ensure Sheet1 row 1 includes column `visitorId`)
-            </summary>
-            <div className="border-t border-slate-800 p-4">
-              <pre className="overflow-x-auto text-xs leading-relaxed text-slate-300">
-                <code>{APPS_SCRIPT_SNIPPET}</code>
-              </pre>
-            </div>
-          </details>
-        </div>
-      )}
-
-      {data?.error && !summary ? (
+      {error ? (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-400/30 bg-rose-500/10 p-6 text-sm text-rose-200"
+          className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-[#DC2626]"
         >
-          {data.error}
+          {error}
+        </div>
+      ) : null}
+
+      {data?.needsWebhookSetup || data?.needsDoGetSetup ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-[#92400E]">
+          {data.needsWebhookSetup
+            ? "Showing local in-memory buffer. Configure GOOGLE_SHEET_TRACKING_WEBHOOK_URL for persistent historical tracking."
+            : "Showing local buffer fallback because the tracking sheet doGet endpoint returned non-JSON."}
         </div>
       ) : null}
 
       {summary ? (
         <>
           {/* Live Visitors Banner */}
-          <section
-            aria-label="Live visitors"
-            className="rounded-2xl border border-sky-400/30 bg-[#0e131b] p-5 shadow-[0_0_40px_-18px_rgba(56,189,248,0.28)] sm:p-6"
-          >
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3.5">
-                <span className="relative flex h-3.5 w-3.5 shrink-0" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75 motion-safe:animate-ping" />
-                  <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-sky-400" />
-                </span>
-                <div>
-                  <div className="flex flex-wrap items-baseline gap-2.5">
-                    <span className="text-2xl font-bold tracking-tight text-slate-50 sm:text-3xl">
-                      {summary.liveNow.activeVisitors}
-                    </span>
-                    <span className="text-sm font-semibold text-sky-300">
-                      {summary.liveNow.activeVisitors === 1
-                        ? "live visitor on site right now"
-                        : "live visitors on site right now"}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Active in the last {summary.liveNow.windowMinutes} minutes
-                    (updated automatically every 15s while open)
-                  </p>
-                </div>
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#16A34A]">
+                <Activity aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#16A34A]">
+                  Live in last {summary.liveNow.windowMinutes}m
+                </p>
+                <p className="text-xl font-bold text-[#0F172A]">
+                  {summary.liveNow.activeVisitors}{" "}
+                  {summary.liveNow.activeVisitors === 1
+                    ? "active visitor"
+                    : "active visitors"}
+                </p>
               </div>
-
-              {summary.liveNow.activePages.length > 0 ? (
-                <ul className="flex flex-wrap gap-2" aria-label="Pages currently being viewed">
-                  {summary.liveNow.activePages.map((page) => (
-                    <li key={page.path}>
-                      <Link
-                        href={page.path}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-[#07090d] px-3 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:text-sky-300"
-                      >
-                        <span className="max-w-44 truncate">{page.title}</span>
-                        <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 text-[11px] font-bold text-sky-300">
-                          {page.visitors}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <span className="text-xs text-slate-500">
-                  No active visitors in the last {summary.liveNow.windowMinutes} min
-                </span>
-              )}
             </div>
-          </section>
 
-          {/* 4 Summary KPI Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <article className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-                <span>Total visits</span>
-                <Eye className="h-4 w-4 text-sky-400" aria-hidden="true" />
+            {summary.liveNow.activePages.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {summary.liveNow.activePages.slice(0, 4).map((page) => (
+                  <Badge key={page.path} variant="neutral">
+                    {page.path} ({page.visitors})
+                  </Badge>
+                ))}
               </div>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-slate-50">
+            ) : (
+              <p className="text-xs text-[#94A3B8]">
+                No active paths recorded in the current window
+              </p>
+            )}
+          </div>
+
+          {/* 5 KPI Cards */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
+                <span>Total Page Visits</span>
+                <Eye aria-hidden="true" className="h-4 w-4 text-[#4F46E5]" />
+              </div>
+              <p className="mt-2.5 text-2xl font-bold text-[#0F172A]">
                 {summary.totalVisits.toLocaleString()}
               </p>
-              <p className="mt-1.5 text-xs text-slate-400">
-                Home {summary.homeVisits} · Jobs {summary.jobsIndexVisits} ·
-                Details {summary.jobDetailVisits}
+              <p className="mt-1 text-xs text-[#94A3B8]">
+                Jobs index: {summary.jobsIndexVisits} • Detail: {summary.jobDetailVisits}
               </p>
-            </article>
+            </div>
 
-            <article className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-                <span>Unique visitors</span>
-                <Users className="h-4 w-4 text-sky-400" aria-hidden="true" />
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
+                <span>Unique Visitors</span>
+                <Users aria-hidden="true" className="h-4 w-4 text-[#2563EB]" />
               </div>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-slate-50">
+              <p className="mt-2.5 text-2xl font-bold text-[#0F172A]">
                 {summary.uniqueVisitors !== null
                   ? summary.uniqueVisitors.toLocaleString()
                   : "—"}
               </p>
-              <p className="mt-1.5 text-xs text-slate-400">
-                {summary.uniqueVisitors !== null
-                  ? "Distinct browser visitors"
-                  : "Starts counting after visitorId deploys"}
+              <p className="mt-1 text-xs text-[#94A3B8]">
+                Deduplicated by visitor ID
               </p>
-            </article>
+            </div>
 
-            <article className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-                <span>Apply clicks</span>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
+                <span>Apply Clicks</span>
                 <MousePointerClick
-                  className="h-4 w-4 text-sky-400"
                   aria-hidden="true"
+                  className="h-4 w-4 text-[#16A34A]"
                 />
               </div>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-slate-50">
+              <p className="mt-2.5 text-2xl font-bold text-[#0F172A]">
                 {summary.applyClicks.toLocaleString()}
               </p>
-              <p className="mt-1.5 text-xs text-slate-400">
-                {summary.applyRatePct}% click-through from visits
+              <p className="mt-1 text-xs text-[#16A34A]">
+                {summary.applyRatePct.toFixed(1)}% apply rate on job views
               </p>
-            </article>
+            </div>
 
-            <article className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-                <span>Share actions</span>
-                <Share2 className="h-4 w-4 text-sky-400" aria-hidden="true" />
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
+                <span>Share Actions</span>
+                <Share2 aria-hidden="true" className="h-4 w-4 text-[#D97706]" />
               </div>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-slate-50">
+              <p className="mt-2.5 text-2xl font-bold text-[#0F172A]">
                 {summary.shareClicks.toLocaleString()}
               </p>
-              <p className="mt-1.5 text-xs text-slate-400">
-                Copy caption & LinkedIn shares
+              <p className="mt-1 text-xs text-[#94A3B8]">
+                Copy caption &amp; LinkedIn shares
               </p>
-            </article>
+            </div>
+
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:col-span-2 lg:col-span-1">
+              <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
+                <span>Job Alert Signups</span>
+                <UserPlus aria-hidden="true" className="h-4 w-4 text-[#4F46E5]" />
+              </div>
+              <p className="mt-2.5 text-2xl font-bold text-[#0F172A]">
+                {data?.signupsSummary
+                  ? data.signupsSummary.totalSignups.toLocaleString()
+                  : "—"}
+              </p>
+              <p className="mt-1 text-xs text-[#94A3B8]">
+                Stored in MongoDB Atlas
+              </p>
+            </div>
           </div>
 
-          {/* Daily Visits Chart + Traffic Sources */}
-          <div className="grid gap-6 lg:grid-cols-3">
-            <section className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5 sm:p-6 lg:col-span-2">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-base font-semibold text-slate-100">
-                  <BarChart3
-                    className="h-4 w-4 text-sky-400"
-                    aria-hidden="true"
-                  />
-                  <span>Daily visits (up to last 14 active days)</span>
+          {/* Daily Visits & Traffic Sources */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs lg:col-span-8">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-[#0F172A]">
+                  <BarChart3 aria-hidden="true" className="h-4 w-4 text-[#4F46E5]" />
+                  Daily traffic &amp; apply clicks
                 </h2>
+                <span className="text-xs text-[#94A3B8]">
+                  {summary.dailySeries.length} days
+                </span>
               </div>
 
               {summary.dailySeries.length > 0 ? (
-                <ul
-                  aria-label="Daily visits chart"
-                  className="mt-6 flex h-52 items-end gap-2 border-b border-slate-800 pb-2 sm:gap-3"
-                >
-                  {summary.dailySeries.map((point) => {
+                <div className="mt-6 flex h-48 items-end gap-1.5 overflow-x-auto pb-2">
+                  {summary.dailySeries.slice(-21).map((point) => {
                     const heightPct = Math.max(
-                      8,
-                      Math.round((point.visits / maxDailyVisits) * 100)
+                      6,
+                      Math.round((point.visits / maxDailyVisits) * 100),
                     );
                     return (
-                      <li
+                      <div
                         key={point.date}
-                        className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
+                        className="group flex min-w-6 flex-1 flex-col items-center gap-1.5"
+                        title={`${point.date}: ${point.visits} visits, ${point.applyClicks} applies`}
                       >
-                        <span className="text-[11px] font-semibold text-slate-300">
-                          {point.visits}
+                        <div className="flex h-36 w-full items-end rounded-t-md bg-[#F1F5F9] p-0.5">
+                          <div
+                            style={{ height: `${heightPct}%` }}
+                            className="w-full rounded-sm bg-[#4F46E5] transition-all group-hover:bg-[#4338CA]"
+                          />
+                        </div>
+                        <span className="text-[10px] text-[#94A3B8]">
+                          {point.date.slice(5)}
                         </span>
-                        <div
-                          className="w-full max-w-10 rounded-t-lg bg-sky-400/80 transition-all hover:bg-sky-300"
-                          style={{ height: `${heightPct}%` }}
-                          title={`${formatShortDate(point.date)}: ${point.visits} visits, ${point.applyClicks} apply clicks`}
-                        />
-                        <time
-                          dateTime={point.date}
-                          className="truncate text-[10px] text-slate-400"
-                        >
-                          {formatShortDate(point.date)}
-                        </time>
-                      </li>
+                      </div>
                     );
                   })}
-                </ul>
+                </div>
               ) : (
-                <p className="mt-6 rounded-xl border border-dashed border-slate-800 bg-[#07090d] p-8 text-center text-sm text-slate-400">
-                  No visits recorded in this timeframe yet. Visit{" "}
-                  <Link href="/" className="text-sky-300 underline">
-                    Home
-                  </Link>{" "}
-                  or{" "}
-                  <Link href="/jobs" className="text-sky-300 underline">
-                    Jobs
-                  </Link>{" "}
-                  and click Refresh.
+                <p className="mt-6 text-sm text-[#475569]">
+                  No daily points recorded yet for this timeframe.
                 </p>
               )}
             </section>
 
-            <section className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5 sm:p-6">
-              <h2 className="text-base font-semibold text-slate-100">
+            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs lg:col-span-4">
+              <h2 className="text-base font-semibold text-[#0F172A]">
                 Top traffic sources
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
-                Attributed via <code className="text-sky-300">?ref=</code>,
-                UTM, or referrer domain
-              </p>
-
-              {summary.topSources.length > 0 ? (
-                <ul className="mt-5 space-y-3">
-                  {summary.topSources.map((src) => {
-                    const widthPct =
-                      summary.totalVisits > 0
-                        ? Math.max(
-                            6,
-                            Math.round((src.visits / summary.totalVisits) * 100)
-                          )
-                        : 0;
-                    return (
-                      <li key={src.source} className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="truncate font-medium text-slate-200">
-                            {src.source}
-                          </span>
-                          <span className="font-semibold text-sky-300">
-                            {src.visits}
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                          <div
-                            className="h-full rounded-full bg-sky-400/80"
-                            style={{ width: `${widthPct}%` }}
-                          />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="mt-6 text-sm text-slate-500">
-                  No source data yet.
-                </p>
-              )}
+              <div className="mt-4 space-y-3">
+                {summary.topSources.length > 0 ? (
+                  summary.topSources.slice(0, 6).map((row) => (
+                    <div
+                      key={row.source}
+                      className="flex items-center justify-between rounded-xl border border-[#F1F5F9] bg-[#F8FAFC] px-3.5 py-2.5 text-sm"
+                    >
+                      <span className="truncate font-medium text-[#0F172A]">
+                        {row.source || "Direct"}
+                      </span>
+                      <Badge variant="primary">{row.visits}</Badge>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-[#475569]">No referral data yet.</p>
+                )}
+              </div>
             </section>
           </div>
 
-          {/* Top Pages & Job Listings Table */}
-          <section className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5 sm:p-6">
-            <h2
-              id="top-pages-caption"
-              className="text-base font-semibold text-slate-100"
-            >
-              Pages &amp; job listings performance
+          {/* Top Pages Table */}
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+            <h2 className="text-base font-semibold text-[#0F172A]">
+              Top pages &amp; job postings
             </h2>
-
-            {summary.topPages.length > 0 ? (
-              <div
-                tabIndex={0}
-                role="region"
-                aria-labelledby="top-pages-caption"
-                className="table-wrapper mt-4"
-              >
-                <table
-                  className="responsive-table text-left text-sm"
-                  style={
-                    {
-                      "--label-2": '"Visits"',
-                      "--label-3": '"Unique"',
-                      "--label-4": '"Apply clicks"',
-                      "--label-5": '"Shares"',
-                    } as CSSProperties
-                  }
-                >
-                  <caption className="sr-only">
-                    Visits, unique visitors, apply clicks, and share clicks by page
-                  </caption>
-                  <thead>
-                    <tr className="border-b border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      <th scope="col" className="px-3 py-3">
-                        Page / Role
-                      </th>
-                      <th scope="col" className="px-3 py-3">
-                        Visits
-                      </th>
-                      <th scope="col" className="px-3 py-3">
-                        Unique
-                      </th>
-                      <th scope="col" className="px-3 py-3">
-                        Apply clicks
-                      </th>
-                      <th scope="col" className="px-3 py-3">
-                        Shares
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/70 text-slate-300">
-                    {summary.topPages.map((row) => (
-                      <tr key={row.path}>
-                        <th
-                          scope="row"
-                          className="px-3 py-3 font-medium text-slate-100"
+            <div
+              className="table-wrapper mt-4 rounded-xl border border-[#E2E8F0]"
+              role="region"
+              aria-label="Top pages breakdown"
+              tabIndex={0}
+            >
+              <table className="responsive-table text-sm">
+                <caption className="sr-only">
+                  Breakdown of page views, unique visitors, apply clicks, and share clicks
+                </caption>
+                <thead className="bg-[#F1F5F9] text-left text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                  <tr>
+                    <th className="px-4 py-3">Page</th>
+                    <th className="px-4 py-3 text-right">Visits</th>
+                    <th className="px-4 py-3 text-right">Unique</th>
+                    <th className="px-4 py-3 text-right">Applies</th>
+                    <th className="px-4 py-3 text-right">Shares</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                  {summary.topPages.slice(0, 12).map((row) => (
+                    <tr key={row.path} className="hover:bg-[#F8FAFC]">
+                      <td data-label="Page" className="px-4 py-3">
+                        <Link
+                          href={row.path.startsWith("/") ? row.path : "/"}
+                          className="font-medium text-[#4F46E5] hover:underline"
                         >
-                          <Link
-                            href={row.path}
-                            className="hover:text-sky-300 hover:underline"
-                          >
-                            {row.title}
-                          </Link>
-                        </th>
-                        <td className="px-3 py-3 font-semibold text-sky-300">
-                          {row.visits}
-                        </td>
-                        <td className="px-3 py-3">
-                          {row.uniqueVisitors > 0 ? row.uniqueVisitors : "—"}
-                        </td>
-                        <td className="px-3 py-3">{row.applyClicks}</td>
-                        <td className="px-3 py-3">{row.shareClicks}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-slate-500">
-                No page metrics recorded yet.
-              </p>
-            )}
+                          {row.title || row.path}
+                        </Link>
+                        <div className="text-xs text-[#94A3B8]">{row.path}</div>
+                      </td>
+                      <td
+                        data-label="Visits"
+                        className="px-4 py-3 text-right font-semibold text-[#0F172A]"
+                      >
+                        {row.visits}
+                      </td>
+                      <td
+                        data-label="Unique"
+                        className="px-4 py-3 text-right text-[#475569]"
+                      >
+                        {row.uniqueVisitors}
+                      </td>
+                      <td
+                        data-label="Applies"
+                        className="px-4 py-3 text-right font-medium text-[#16A34A]"
+                      >
+                        {row.applyClicks}
+                      </td>
+                      <td
+                        data-label="Shares"
+                        className="px-4 py-3 text-right text-[#475569]"
+                      >
+                        {row.shareClicks}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
-          {/* Recent Activity Log */}
-          <section className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-5 sm:p-6">
-            <h2
-              id="recent-events-caption"
-              className="text-base font-semibold text-slate-100"
-            >
-              Recent activity (latest 20 events)
+          {/* Recent Events Table */}
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+            <h2 className="text-base font-semibold text-[#0F172A]">
+              Recent activity
             </h2>
+            <div
+              className="table-wrapper mt-4 rounded-xl border border-[#E2E8F0]"
+              role="region"
+              aria-label="Recent visitor events"
+              tabIndex={0}
+            >
+              <table className="responsive-table text-sm">
+                <caption className="sr-only">
+                  Latest tracked page views, apply clicks, and share events
+                </caption>
+                <thead className="bg-[#F1F5F9] text-left text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                  <tr>
+                    <th className="px-4 py-3">Event</th>
+                    <th className="px-4 py-3">Role / Path</th>
+                    <th className="px-4 py-3">Source</th>
+                    <th className="px-4 py-3 text-right">Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                  {summary.recentEvents.slice(0, 15).map((item, index) => (
+                    <tr
+                      key={`${item.timestamp}-${item.path}-${index}`}
+                      className="hover:bg-[#F8FAFC]"
+                    >
+                      <td data-label="Event" className="px-4 py-3">
+                        <Badge
+                          variant={
+                            item.event === "job_apply_click"
+                              ? "success"
+                              : item.event === "job_share_click"
+                                ? "warning"
+                                : "neutral"
+                          }
+                        >
+                          {item.event}
+                        </Badge>
+                      </td>
+                      <td data-label="Role / Path" className="px-4 py-3 text-[#0F172A]">
+                        <span className="font-medium">
+                          {item.jobTitle || item.path || "/"}
+                        </span>
+                        {item.targetUrl ? (
+                          <span className="ml-2 inline-flex items-center text-xs text-[#2563EB]">
+                            <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                          </span>
+                        ) : null}
+                      </td>
+                      <td data-label="Source" className="px-4 py-3 text-[#475569]">
+                        {item.ref || item.referrer || "Direct"}
+                      </td>
+                      <td
+                        data-label="Time"
+                        className="px-4 py-3 text-right text-xs text-[#94A3B8]"
+                      >
+                        {item.timestamp
+                          ? new Date(item.timestamp).toLocaleString()
+                          : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-            {summary.recentEvents.length > 0 ? (
+          {/* Subscribed Users (Job Updates Form Signups) */}
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-semibold text-[#0F172A]">
+                  <UserPlus aria-hidden="true" className="h-4 w-4 text-[#4F46E5]" />
+                  Subscribed Users (Job Updates)
+                </h2>
+                <p className="mt-1 text-xs text-[#475569]">
+                  Users who submitted the Job Updates form stored in{" "}
+                  <code>hingeout.early_access_signups</code>.
+                </p>
+              </div>
+              <Badge variant="primary">
+                {data?.signupsSummary?.totalSignups ?? 0} total signups
+              </Badge>
+            </div>
+
+            {data?.signupsSummary && data.signupsSummary.recentSignups.length > 0 ? (
               <div
-                tabIndex={0}
+                className="table-wrapper mt-4 rounded-xl border border-[#E2E8F0]"
                 role="region"
-                aria-labelledby="recent-events-caption"
-                className="table-wrapper mt-4"
+                aria-label="Job updates subscribers"
+                tabIndex={0}
               >
-                <table
-                  className="responsive-table text-left text-sm"
-                  style={
-                    {
-                      "--label-2": '"Event"',
-                      "--label-3": '"Page"',
-                      "--label-4": '"Source"',
-                    } as CSSProperties
-                  }
-                >
+                <table className="responsive-table text-sm">
                   <caption className="sr-only">
-                    Latest 20 tracked visits, apply clicks, and share events
+                    Users subscribed through the Job Updates form
                   </caption>
-                  <thead>
-                    <tr className="border-b border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      <th scope="col" className="px-3 py-3">
-                        Time
-                      </th>
-                      <th scope="col" className="px-3 py-3">
-                        Event
-                      </th>
-                      <th scope="col" className="px-3 py-3">
-                        Page
-                      </th>
-                      <th scope="col" className="px-3 py-3">
-                        Source
-                      </th>
+                  <thead className="bg-[#F1F5F9] text-left text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                    <tr>
+                      <th className="px-4 py-3">Name</th>
+                      <th className="px-4 py-3">Email &amp; Phone</th>
+                      <th className="px-4 py-3">College / Stage</th>
+                      <th className="px-4 py-3">Interest</th>
+                      <th className="px-4 py-3 text-right">Submitted</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 text-slate-300">
-                    {summary.recentEvents.map((item, idx) => (
-                      <tr key={`${item.timestamp}-${item.event}-${idx}`}>
-                        <th
-                          scope="row"
-                          className="whitespace-nowrap px-3 py-3 text-xs font-medium text-slate-400"
+                  <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                    {data.signupsSummary.recentSignups.map((user, idx) => (
+                      <tr
+                        key={`${user.email}-${user.submittedAt}-${idx}`}
+                        className="hover:bg-[#F8FAFC]"
+                      >
+                        <td data-label="Name" className="px-4 py-3 font-medium text-[#0F172A]">
+                          {user.fullName}
+                        </td>
+                        <td data-label="Contact" className="px-4 py-3 text-[#475569]">
+                          <div>{user.email}</div>
+                          <div className="text-xs text-[#94A3B8]">{user.phone}</div>
+                        </td>
+                        <td data-label="College" className="px-4 py-3 text-[#475569]">
+                          <div>{user.college}</div>
+                          <div className="text-xs text-[#94A3B8]">{user.yearOfStudy}</div>
+                        </td>
+                        <td data-label="Interest" className="px-4 py-3">
+                          <Badge variant="secondary">{user.interest}</Badge>
+                          {user.message ? (
+                            <p className="mt-1 max-w-xs truncate text-xs text-[#94A3B8]">
+                              {user.message}
+                            </p>
+                          ) : null}
+                        </td>
+                        <td
+                          data-label="Submitted"
+                          className="px-4 py-3 text-right text-xs text-[#94A3B8]"
                         >
-                          <time dateTime={item.timestamp}>
-                            {formatEventTime(item.timestamp)}
-                          </time>
-                        </th>
-                        <td className="px-3 py-3">
-                          <span className="inline-flex rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-300">
-                            {formatEventBadge(item.event)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-slate-200">
-                          {item.jobTitle
-                            ? `${item.jobTitle} (${item.company})`
-                            : item.path || "/"}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-slate-400">
-                          {item.ref || item.referrer || "direct"}
+                          {user.submittedAt
+                            ? new Date(user.submittedAt).toLocaleString()
+                            : "—"}
                         </td>
                       </tr>
                     ))}
@@ -911,8 +725,9 @@ export function AnalyticsDashboard() {
                 </table>
               </div>
             ) : (
-              <p className="mt-4 text-sm text-slate-500">
-                No recent events yet.
+              <p className="mt-4 rounded-xl border border-[#F1F5F9] bg-[#F8FAFC] p-4 text-sm text-[#475569]">
+                No job alert signups recorded yet in MongoDB. Once visitors submit
+                the form on the homepage, their count and details appear here.
               </p>
             )}
           </section>

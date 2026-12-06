@@ -1,10 +1,28 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Mail, MessageSquare } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { useToast } from "@/components/ui/Toast";
 
-type InterestOption = "Internships" | "Full-time jobs" | "Both";
+type InterestOption = "Internships" | "Full-time jobs" | "Jobs & internships";
+
+const YEAR_OPTIONS = [
+  "1st Year",
+  "2nd Year",
+  "3rd Year",
+  "4th Year / Final Year",
+  "Recent Graduate / Fresher",
+  "Working Professional",
+];
+
+const INTEREST_OPTIONS: InterestOption[] = [
+  "Jobs & internships",
+  "Internships",
+  "Full-time jobs",
+];
 
 interface FormValues {
   fullName: string;
@@ -12,129 +30,66 @@ interface FormValues {
   phone: string;
   college: string;
   yearOfStudy: string;
-  interest: InterestOption | "";
+  interest: InterestOption;
   message: string;
-  website: string; // honeypot
+  website: string;
 }
-
-type FieldName = keyof Omit<FormValues, "website">;
-type FormErrors = Partial<Record<FieldName, string>>;
 
 const INITIAL_VALUES: FormValues = {
   fullName: "",
   email: "",
   phone: "",
   college: "",
-  yearOfStudy: "",
-  interest: "",
+  yearOfStudy: "3rd Year",
+  interest: "Jobs & internships",
   message: "",
   website: "",
 };
 
-const YEAR_OPTIONS = [
-  "1st Year",
-  "2nd Year",
-  "3rd Year",
-  "4th Year",
-  "Masters / Postgrad",
-  "Recent Graduate",
-];
-
-const INTEREST_OPTIONS: InterestOption[] = [
-  "Internships",
-  "Full-time jobs",
-  "Both",
-];
-
 export function EarlyAccessForm() {
-  const baseId = useId();
+  const { showToast } = useToast();
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
-  const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof FormValues, string>>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [serverError, setServerError] = useState("");
-  const [submittedName, setSubmittedName] = useState("");
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
-  const fieldId = (name: string) => `${baseId}-${name}`;
-  const errorId = (name: string) => `${baseId}-${name}-error`;
-
-  const validateField = (name: FieldName, value: string): string => {
-    const trimmed = value.trim();
-    switch (name) {
-      case "fullName":
-        return trimmed.length < 2 ? "Please enter your full name." : "";
-      case "email":
-        if (!trimmed) return "Please enter your email address.";
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
-          ? ""
-          : "Please enter a valid email address.";
-      case "phone":
-        if (!trimmed) return "Please enter your phone or WhatsApp number.";
-        return trimmed.replace(/\D/g, "").length < 7
-          ? "Please enter a valid phone or WhatsApp number."
-          : "";
-      case "college":
-        return trimmed.length < 2
-          ? "Please enter your college or university."
-          : "";
-      case "yearOfStudy":
-        return !trimmed ? "Please select your year of study." : "";
-      case "interest":
-        return !trimmed ? "Please choose what you are interested in." : "";
-      default:
-        return "";
+  function updateField<K extends keyof FormValues>(key: K, value: FormValues[K]) {
+    setValues((prev) => ({ ...prev, [key]: value }));
+    if (errors[key]) {
+      setErrors((prev) => ({ ...prev, [key]: undefined }));
     }
-  };
-
-  const validateAll = (current: FormValues): FormErrors => {
-    const nextErrors: FormErrors = {};
-    const requiredFields: FieldName[] = [
-      "fullName",
-      "email",
-      "phone",
-      "college",
-      "yearOfStudy",
-      "interest",
-    ];
-
-    for (const field of requiredFields) {
-      const msg = validateField(field, current[field]);
-      if (msg) nextErrors[field] = msg;
+    if (serverError) {
+      setServerError(null);
     }
-    return nextErrors;
-  };
+  }
 
-  const handleChange = (name: FieldName, value: string) => {
-    setValues((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
+  function validate(): boolean {
+    const nextErrors: Partial<Record<keyof FormValues, string>> = {};
+
+    if (!values.fullName.trim() || values.fullName.trim().length < 2) {
+      nextErrors.fullName = "Please enter your full name.";
     }
-    if (serverError) setServerError("");
-  };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+      nextErrors.email = "Please enter a valid email address.";
+    }
+    const digits = values.phone.replace(/\D/g, "");
+    if (digits.length < 10) {
+      nextErrors.phone = "Enter a 10+ digit phone or WhatsApp number.";
+    }
+    if (!values.college.trim() || values.college.trim().length < 2) {
+      nextErrors.college = "Enter your college, university, or company.";
+    }
 
-  const handleBlur = (name: FieldName) => {
-    setTouched((prev) => ({ ...prev, [name]: true }));
-    const msg = validateField(name, values[name]);
-    setErrors((prev) => ({ ...prev, [name]: msg }));
-  };
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setServerError("");
+    setServerError(null);
 
-    const validationErrors = validateAll(values);
-    const errorKeys = Object.keys(validationErrors) as FieldName[];
-    if (errorKeys.length > 0) {
-      setErrors(validationErrors);
-      setTouched({
-        fullName: true,
-        email: true,
-        phone: true,
-        college: true,
-        yearOfStudy: true,
-        interest: true,
-      });
-      document.getElementById(fieldId(errorKeys[0]))?.focus();
+    if (!validate()) {
       return;
     }
 
@@ -143,63 +98,67 @@ export function EarlyAccessForm() {
       const response = await fetch("/api/early-access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          fullName: values.fullName.trim(),
+          email: values.email.trim(),
+          phone: values.phone.trim(),
+          college: values.college.trim(),
+          yearOfStudy: values.yearOfStudy,
+          interest: values.interest,
+          message: values.message.trim() || undefined,
+          website: values.website,
+        }),
       });
 
-      const data = (await response.json()) as { ok?: boolean; error?: string };
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+      };
 
-      if (!response.ok || !data.ok) {
+      if (!response.ok) {
         setServerError(
-          data.error || "Something went wrong. Please try again in a moment."
+          payload.error || "Unable to save your alert preference right now.",
         );
         return;
       }
 
-      setSubmittedName(values.fullName.trim());
+      const confirmedEmail = values.email.trim();
+      setSubmittedEmail(confirmedEmail);
       setValues(INITIAL_VALUES);
-      setTouched({});
-      setErrors({});
+      showToast({
+        title: "Job alerts enabled",
+        description: `Updates will be sent to ${confirmedEmail}.`,
+        tone: "success",
+      });
     } catch {
-      setServerError("Network error while submitting. Please try again.");
+      setServerError("Network error while subscribing. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }
 
-  if (submittedName) {
+  if (submittedEmail) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="rounded-2xl border border-sky-400/35 bg-[#0e131b] p-8 text-center shadow-[0_0_50px_-18px_rgba(56,189,248,0.3)] sm:p-10"
-      >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-sky-400/35 bg-sky-500/15 text-sky-300">
-          <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+      <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs sm:p-8">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-[#16A34A]">
+          <CheckCircle2 aria-hidden="true" className="h-6 w-6" />
         </div>
-
-        <h3 className="mt-4 text-2xl font-bold tracking-tight text-slate-50">
-          You&apos;re subscribed for job alerts, {submittedName}.
+        <h3 className="mt-4 text-xl font-semibold text-[#0F172A]">
+          You&apos;re subscribed to HingeOut job alerts
         </h3>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-300">
-          We saved your preferences and will notify you when new off-campus
-          drives, internships, and early-career openings go live.
+        <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+          We&apos;ve registered <span className="font-semibold text-[#0F172A]">{submittedEmail}</span>{" "}
+          for curated internships and full-time openings. You&apos;ll hear from us
+          when high-signal opportunities go live.
         </p>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/jobs"
-            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-sky-400 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300"
+        <div className="mt-5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSubmittedEmail(null)}
           >
-            <span>Browse open jobs</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => setSubmittedName("")}
-            className="inline-flex min-h-12 items-center rounded-xl border border-slate-700 bg-[#07090d] px-5 py-3 text-sm font-medium text-slate-200 transition-colors hover:border-slate-600"
-          >
-            Submit another response
-          </button>
+            Update or add another alert
+          </Button>
         </div>
       </div>
     );
@@ -209,256 +168,167 @@ export function EarlyAccessForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      aria-labelledby="early-access-heading"
-      className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-6 shadow-[0_0_60px_-20px_rgba(56,189,248,0.18)] sm:p-8"
+      className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-8"
     >
-      {/* Honeypot field hidden from users and screen readers */}
-      <div className="sr-only" aria-hidden="true">
-        <label htmlFor={fieldId("website")}>Website</label>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-4">
+        <div>
+          <h3 className="text-lg font-semibold text-[#0F172A]">
+            Get personalized job updates
+          </h3>
+          <p className="mt-0.5 text-sm text-[#475569]">
+            Curated alerts via email &amp; WhatsApp when matching roles launch.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-medium text-[#475569]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#F8FAFC] px-2.5 py-1 border border-[#E2E8F0]">
+            <Mail aria-hidden="true" className="h-3.5 w-3.5 text-[#4F46E5]" />
+            Email
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#F8FAFC] px-2.5 py-1 border border-[#E2E8F0]">
+            <MessageSquare aria-hidden="true" className="h-3.5 w-3.5 text-[#16A34A]" />
+            WhatsApp
+          </span>
+        </div>
+      </div>
+
+      {/* Honeypot */}
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="alert-website">Website</label>
         <input
-          id={fieldId("website")}
+          id="alert-website"
           name="website"
           type="text"
           tabIndex={-1}
           autoComplete="off"
           value={values.website}
-          onChange={(e) =>
-            setValues((prev) => ({ ...prev, website: e.target.value }))
-          }
+          onChange={(event) => updateField("website", event.target.value)}
         />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor={fieldId("fullName")}
-            className="block text-sm font-medium text-slate-200"
-          >
-            Full name <span aria-hidden="true" className="text-sky-400">*</span>
-          </label>
-          <input
-            id={fieldId("fullName")}
-            name="fullName"
-            type="text"
-            autoComplete="name"
-            required
-            value={values.fullName}
-            onChange={(e) => handleChange("fullName", e.target.value)}
-            onBlur={() => handleBlur("fullName")}
-            aria-invalid={touched.fullName && errors.fullName ? "true" : undefined}
-            aria-describedby={errors.fullName ? errorId("fullName") : undefined}
-            placeholder="Aarav Kulkarni"
-            className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400"
-          />
-          {errors.fullName ? (
-            <p id={errorId("fullName")} role="alert" className="mt-1.5 text-xs text-rose-300">
-              {errors.fullName}
-            </p>
-          ) : null}
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          id="alert-full-name"
+          name="fullName"
+          label="Full name"
+          placeholder="Aarav Sharma"
+          required
+          autoComplete="name"
+          value={values.fullName}
+          onChange={(event) => updateField("fullName", event.target.value)}
+          error={errors.fullName}
+        />
 
-        <div>
-          <label
-            htmlFor={fieldId("email")}
-            className="block text-sm font-medium text-slate-200"
-          >
-            Email <span aria-hidden="true" className="text-sky-400">*</span>
-          </label>
-          <input
-            id={fieldId("email")}
-            name="email"
-            type="email"
-            autoComplete="email"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            value={values.email}
-            onChange={(e) => handleChange("email", e.target.value)}
-            onBlur={() => handleBlur("email")}
-            aria-invalid={touched.email && errors.email ? "true" : undefined}
-            aria-describedby={errors.email ? errorId("email") : undefined}
-            placeholder="aarav@university.edu"
-            className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400"
-          />
-          {errors.email ? (
-            <p id={errorId("email")} role="alert" className="mt-1.5 text-xs text-rose-300">
-              {errors.email}
-            </p>
-          ) : null}
-        </div>
+        <Input
+          id="alert-email"
+          name="email"
+          type="email"
+          label="Email address"
+          placeholder="you@example.com"
+          required
+          autoComplete="email"
+          value={values.email}
+          onChange={(event) => updateField("email", event.target.value)}
+          error={errors.email}
+        />
 
-        <div>
-          <label
-            htmlFor={fieldId("phone")}
-            className="block text-sm font-medium text-slate-200"
-          >
-            Phone / WhatsApp <span aria-hidden="true" className="text-sky-400">*</span>
-          </label>
-          <input
-            id={fieldId("phone")}
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            value={values.phone}
-            onChange={(e) => handleChange("phone", e.target.value)}
-            onBlur={() => handleBlur("phone")}
-            aria-invalid={touched.phone && errors.phone ? "true" : undefined}
-            aria-describedby={errors.phone ? errorId("phone") : undefined}
-            placeholder="+91 98765 43210"
-            className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400"
-          />
-          {errors.phone ? (
-            <p id={errorId("phone")} role="alert" className="mt-1.5 text-xs text-rose-300">
-              {errors.phone}
-            </p>
-          ) : null}
-        </div>
+        <Input
+          id="alert-phone"
+          name="phone"
+          type="tel"
+          label="Phone / WhatsApp"
+          placeholder="+91 98765 43210"
+          required
+          autoComplete="tel"
+          value={values.phone}
+          onChange={(event) => updateField("phone", event.target.value)}
+          error={errors.phone}
+        />
 
-        <div>
-          <label
-            htmlFor={fieldId("college")}
-            className="block text-sm font-medium text-slate-200"
-          >
-            College / University <span aria-hidden="true" className="text-sky-400">*</span>
-          </label>
-          <input
-            id={fieldId("college")}
-            name="college"
-            type="text"
-            autoComplete="organization"
-            required
-            value={values.college}
-            onChange={(e) => handleChange("college", e.target.value)}
-            onBlur={() => handleBlur("college")}
-            aria-invalid={touched.college && errors.college ? "true" : undefined}
-            aria-describedby={errors.college ? errorId("college") : undefined}
-            placeholder="IIT Delhi / State University"
-            className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400"
-          />
-          {errors.college ? (
-            <p id={errorId("college")} role="alert" className="mt-1.5 text-xs text-rose-300">
-              {errors.college}
-            </p>
-          ) : null}
-        </div>
+        <Input
+          id="alert-college"
+          name="college"
+          label="College or organization"
+          placeholder="IIT, NIT, or current company"
+          required
+          value={values.college}
+          onChange={(event) => updateField("college", event.target.value)}
+          error={errors.college}
+        />
 
-        <div>
-          <label
-            htmlFor={fieldId("yearOfStudy")}
-            className="block text-sm font-medium text-slate-200"
-          >
-            Year of study <span aria-hidden="true" className="text-sky-400">*</span>
-          </label>
-          <select
-            id={fieldId("yearOfStudy")}
-            name="yearOfStudy"
-            required
-            value={values.yearOfStudy}
-            onChange={(e) => handleChange("yearOfStudy", e.target.value)}
-            onBlur={() => handleBlur("yearOfStudy")}
-            aria-invalid={touched.yearOfStudy && errors.yearOfStudy ? "true" : undefined}
-            aria-describedby={errors.yearOfStudy ? errorId("yearOfStudy") : undefined}
-            className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 focus-visible:border-sky-400"
-          >
-            <option value="">Select year</option>
-            {YEAR_OPTIONS.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
-          {errors.yearOfStudy ? (
-            <p id={errorId("yearOfStudy")} role="alert" className="mt-1.5 text-xs text-rose-300">
-              {errors.yearOfStudy}
-            </p>
-          ) : null}
-        </div>
+        <Select
+          id="alert-year"
+          name="yearOfStudy"
+          label="Current stage"
+          value={values.yearOfStudy}
+          onChange={(event) => updateField("yearOfStudy", event.target.value)}
+        >
+          {YEAR_OPTIONS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </Select>
 
-        <div>
-          <label
-            htmlFor={fieldId("interest")}
-            className="block text-sm font-medium text-slate-200"
-          >
-            What are you interested in?{" "}
-            <span aria-hidden="true" className="text-sky-400">*</span>
-          </label>
-          <select
-            id={fieldId("interest")}
-            name="interest"
-            required
-            value={values.interest}
-            onChange={(e) => handleChange("interest", e.target.value)}
-            onBlur={() => handleBlur("interest")}
-            aria-invalid={touched.interest && errors.interest ? "true" : undefined}
-            aria-describedby={errors.interest ? errorId("interest") : undefined}
-            className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 text-base text-slate-100 focus-visible:border-sky-400"
-          >
-            <option value="">Select an option</option>
-            {INTEREST_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-          {errors.interest ? (
-            <p id={errorId("interest")} role="alert" className="mt-1.5 text-xs text-rose-300">
-              {errors.interest}
-            </p>
-          ) : null}
-        </div>
+        <Select
+          id="alert-interest"
+          name="interest"
+          label="Opportunity preference"
+          value={values.interest}
+          onChange={(event) =>
+            updateField("interest", event.target.value as InterestOption)
+          }
+        >
+          {INTEREST_OPTIONS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </Select>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4">
         <label
-          htmlFor={fieldId("message")}
-          className="block text-sm font-medium text-slate-200"
+          htmlFor="alert-message"
+          className="mb-1.5 block text-sm font-medium text-[#0F172A]"
         >
-          Short message <span className="text-xs font-normal text-slate-400">(optional)</span>
+          Preferred roles or skills <span className="text-[#94A3B8]">(optional)</span>
         </label>
         <textarea
-          id={fieldId("message")}
+          id="alert-message"
           name="message"
-          rows={3}
+          rows={2}
+          placeholder="e.g. Backend engineering, Python, Embedded systems, Pune/Bengaluru"
           value={values.message}
-          onChange={(e) => handleChange("message", e.target.value)}
-          placeholder="Tell us which roles, locations, or companies you are targeting..."
-          className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#07090d] px-4 py-3 text-base text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400"
+          onChange={(event) => updateField("message", event.target.value)}
+          className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-base text-[#0F172A] placeholder:text-[#94A3B8] transition-colors outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
         />
       </div>
 
       {serverError ? (
-        <p role="alert" className="mt-4 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        <div
+          role="alert"
+          className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-[#DC2626]"
+        >
           {serverError}
-        </p>
+        </div>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-slate-400">
-          Free for students. Takes under 30 seconds.
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-[#94A3B8]">
+          No spam. Unsubscribe anytime in one click.
         </p>
-
-        <button
+        <Button
           type="submit"
+          variant="primary"
+          size="md"
           disabled={isSubmitting}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sky-400 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-70"
+          className="w-full sm:w-auto"
         >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Submitting...</span>
-            </>
-          ) : (
-            <>
-              <span>Get job alerts</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </>
-          )}
-        </button>
+          {isSubmitting ? "Subscribing..." : "Subscribe to Job Updates"}
+          {!isSubmitting ? (
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          ) : null}
+        </Button>
       </div>
     </form>
   );

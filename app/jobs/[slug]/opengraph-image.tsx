@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { getJobBySlug, isJobExpired, jobs } from "@/data/jobs";
 import { SITE_CONFIG } from "@/lib/site";
 
-export const alt = "Hingeout Job Posting";
+export const alt = "HingeOut Job Posting";
 export const size = {
   width: 1200,
   height: 630,
@@ -41,10 +41,10 @@ export default async function JobOpenGraphImage({
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "60px",
-          backgroundColor: "#07090d",
-          color: "#f8fafc",
+          backgroundColor: "#F8FAFC",
+          color: "#0F172A",
           backgroundImage:
-            "radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.16), transparent 45%), radial-gradient(circle at 15% 90%, rgba(129, 140, 248, 0.14), transparent 45%)",
+            "radial-gradient(circle at 86% 16%, rgba(79, 70, 229, 0.12), transparent 45%), radial-gradient(circle at 12% 88%, rgba(37, 99, 235, 0.10), transparent 45%)",
         }}
       >
         <div
@@ -57,23 +57,22 @@ export default async function JobOpenGraphImage({
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
             <div
               style={{
-                width: "42px",
-                height: "42px",
-                borderRadius: "10px",
-                backgroundColor: "#0e131b",
-                border: "2px solid rgba(56, 189, 248, 0.5)",
+                width: "44px",
+                height: "44px",
+                borderRadius: "11px",
+                background: "linear-gradient(135deg, #4F46E5 0%, #2563EB 100%)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "20px",
                 fontWeight: 700,
-                color: "#38bdf8",
+                color: "#FFFFFF",
               }}
             >
               H
             </div>
-            <span style={{ fontSize: "24px", fontWeight: 700 }}>
-              {SITE_CONFIG.name} Jobs
+            <span style={{ fontSize: "24px", fontWeight: 700, color: "#0F172A" }}>
+              HingeOut Jobs
             </span>
           </div>
 
@@ -82,9 +81,9 @@ export default async function JobOpenGraphImage({
               style={{
                 padding: "8px 18px",
                 borderRadius: "9999px",
-                backgroundColor: "rgba(56, 189, 248, 0.14)",
-                border: "1px solid rgba(56, 189, 248, 0.35)",
-                color: "#7dd3fc",
+                backgroundColor: "#EEF2FF",
+                border: "1px solid #C7D2FE",
+                color: "#4F46E5",
                 fontSize: "20px",
                 fontWeight: 600,
               }}
@@ -95,50 +94,36 @@ export default async function JobOpenGraphImage({
               style={{
                 padding: "8px 18px",
                 borderRadius: "9999px",
-                backgroundColor: "rgba(30, 41, 59, 0.8)",
-                border: "1px solid rgba(148, 163, 184, 0.25)",
-                color: "#cbd5e1",
+                backgroundColor: "#FFFFFF",
+                border: "1px solid #E2E8F0",
+                color: "#475569",
                 fontSize: "20px",
                 fontWeight: 600,
               }}
             >
               {type}
             </span>
-            {expired ? (
-              <span
-                style={{
-                  padding: "8px 18px",
-                  borderRadius: "9999px",
-                  backgroundColor: "rgba(245, 158, 11, 0.16)",
-                  border: "1px solid rgba(245, 158, 11, 0.4)",
-                  color: "#fcd34d",
-                  fontSize: "20px",
-                  fontWeight: 600,
-                }}
-              >
-                Closed
-              </span>
-            ) : null}
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div
             style={{
-              fontSize: "28px",
-              fontWeight: 600,
-              color: "#38bdf8",
+              fontSize: "26px",
+              fontWeight: 700,
+              color: "#4F46E5",
             }}
           >
             {company}
           </div>
           <div
             style={{
-              fontSize: "54px",
+              fontSize: "52px",
               fontWeight: 800,
-              lineHeight: 1.12,
+              lineHeight: 1.1,
               letterSpacing: "-0.03em",
               maxWidth: "1000px",
+              color: "#0F172A",
             }}
           >
             {title}
@@ -146,16 +131,13 @@ export default async function JobOpenGraphImage({
           <div
             style={{
               display: "flex",
-              alignItems: "center",
               gap: "24px",
               fontSize: "24px",
-              color: "#94a3b8",
+              color: "#475569",
             }}
           >
             <span>{location}</span>
-            {salary ? (
-              <span style={{ color: "#6ee7b7", fontWeight: 600 }}>{salary}</span>
-            ) : null}
+            {salary ? <span style={{ color: "#16A34A", fontWeight: 600 }}>{salary}</span> : null}
           </div>
         </div>
 
@@ -164,21 +146,19 @@ export default async function JobOpenGraphImage({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: "1px solid rgba(148, 163, 184, 0.2)",
+            borderTop: "1px solid #E2E8F0",
             paddingTop: "22px",
             fontSize: "20px",
-            color: "#94a3b8",
+            color: "#475569",
           }}
         >
-          <span>hingeout.dev/jobs/{slug}</span>
-          <span style={{ color: "#e2e8f0", fontWeight: 600 }}>
-            View role & apply →
+          <span>{expired ? "Archived listing" : "Apply via official company portal"}</span>
+          <span style={{ fontWeight: 600, color: "#4F46E5" }}>
+            hingeout.com/jobs
           </span>
         </div>
       </div>
     ),
-    {
-      ...size,
-    }
+    { ...size },
   );
 }

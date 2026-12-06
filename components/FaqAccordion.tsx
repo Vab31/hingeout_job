@@ -1,53 +1,46 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
-interface FaqItem {
-  question: string;
-  answer: string;
-}
-
-const FAQ_ITEMS: FaqItem[] = [
+const FAQS: ReadonlyArray<{ question: string; answer: string }> = [
   {
-    question: "Is Hingeout free for job seekers?",
+    question: "How does applying through HingeOut work?",
     answer:
-      "Yes. Browsing open jobs, off-campus drives, internships, and subscribing to job alerts on Hingeout is completely free for students and early-career candidates.",
+      "Every opportunity on HingeOut links directly to the hiring company's official career portal or application page. We never intercept applications or act as a third-party middleman.",
   },
   {
-    question: "How do I apply to listed jobs and internships?",
+    question: "Are internships and fresher roles verified?",
     answer:
-      "Open any role card to view eligibility, skills, and compensation details, then click the direct Apply link to submit your application on the company's official careers page.",
+      "Yes. Listings include location, work mode, experience level, and role requirements curated for students, graduates, and early-career engineers.",
   },
   {
-    question: "Who are these opportunities for?",
+    question: "Do I need an account to browse or save jobs?",
     answer:
-      "College students, freshers (2025/2026 grads), interns, and early-career engineers or analysts looking for verified off-campus and full-time openings.",
+      "No account is required. You can search, filter, and bookmark roles in your browser immediately, or join our job alerts list to receive curated opportunities by email.",
   },
   {
-    question: "What happens after I sign up for job alerts?",
+    question: "How do I get notified about new jobs and internships?",
     answer:
-      "Your preferences are sent to our team so we can notify you by email when new off-campus drives, internships, and early-career roles matching your profile are posted.",
-  },
-  {
-    question: "Why do some older listings show as Closed?",
-    answer:
-      "Once a role passes its application deadline or closes, we mark it as Closed so you never waste time applying to expired links, while keeping the page archived for reference.",
+      "Use the Job Updates form on this page and choose whether you want alerts for internships, full-time roles, or both.",
   },
 ];
 
 export function FaqAccordion() {
   return (
-    <div className="divide-y divide-slate-800/80 rounded-2xl border border-slate-800/90 bg-[#0e131b]">
-      {FAQ_ITEMS.map((item) => (
-        <details key={item.question} className="faq-details group">
-          <summary className="faq-summary flex min-h-14 cursor-pointer items-center gap-3 px-5 py-4 text-left text-base font-semibold text-slate-100 transition-colors hover:text-sky-300 sm:px-6">
-            <ChevronRight
-              className="faq-chevron h-4 w-4 shrink-0 text-sky-400"
-              aria-hidden="true"
-            />
+    <div className="space-y-3">
+      {FAQS.map((item) => (
+        <details
+          key={item.question}
+          className="faq-details group rounded-2xl border border-[#E2E8F0] bg-white px-5 py-4 shadow-xs transition-colors open:border-[#CBD5E1]"
+        >
+          <summary className="faq-summary flex cursor-pointer list-none items-center justify-between gap-4 text-left text-base font-semibold text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]">
             <span>{item.question}</span>
+            <ChevronDown
+              aria-hidden="true"
+              className="faq-chevron h-4.5 w-4.5 shrink-0 text-[#94A3B8] transition-transform duration-200 group-open:text-[#4F46E5]"
+            />
           </summary>
-          <div className="px-5 pb-5 pl-12 text-sm leading-relaxed text-slate-400 sm:px-6 sm:pl-13">
-            <p>{item.answer}</p>
-          </div>
+          <p className="mt-3 text-sm leading-relaxed text-[#475569]">
+            {item.answer}
+          </p>
         </details>
       ))}
     </div>

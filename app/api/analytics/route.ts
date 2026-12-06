@@ -7,6 +7,11 @@ import {
   type TrackingEventRecord,
 } from "@/lib/analytics";
 import { createRateLimiter, getClientIp } from "@/lib/api-utils";
+import {
+  getEarlyAccessSignupsFromMongo,
+  getTrackingEventsFromMongo,
+  isMongoConfigured,
+} from "@/lib/mongodb";
 import { SITE_CONFIG } from "@/lib/site";
 
 const AUTH_COOKIE_NAME = "hingeout_dash_session";
@@ -224,6 +229,24 @@ export async function GET(request: NextRequest) {
   const rawRange = request.nextUrl.searchParams.get("range") as TimeframeKey | null;
   const timeframe: TimeframeKey =
     rawRange && VALID_TIMEFRAMES.has(rawRange) ? rawRange : "30d";
+
+  if (isMongoConfigured()) {
+    const [mongoEvents, signupsSummary] = await Promise.all([
+      getTrackingEventsFromMongo(2500),
+      getEarlyAccessSignupsFromMongo(50),
+    ]);
+    if (mongoEvents !== null) {
+      const summary = summarizeTrackingEvents(mongoEvents, timeframe);
+      return NextResponse.json({
+        ok: true,
+        source: "mongodb",
+        needsWebhookSetup: false,
+        needsDoGetSetup: false,
+        summary,
+        signupsSummary,
+      });
+    }
+  }
 
   const webhookUrl = process.env.GOOGLE_SHEET_TRACKING_WEBHOOK_URL?.trim();
 

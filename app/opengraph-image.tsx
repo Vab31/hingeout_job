@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { SITE_CONFIG } from "@/lib/site";
 
-export const alt = `${SITE_CONFIG.name} — ${SITE_CONFIG.tagline}`;
+export const alt = `${SITE_CONFIG.name} — Discover Jobs & Internships`;
 export const size = {
   width: 1200,
   height: 630,
@@ -19,10 +19,10 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          backgroundColor: "#07090d",
-          color: "#f8fafc",
+          backgroundColor: "#F8FAFC",
+          color: "#0F172A",
           backgroundImage:
-            "radial-gradient(circle at 82% 18%, rgba(56, 189, 248, 0.2), transparent 45%)",
+            "radial-gradient(circle at 86% 14%, rgba(79, 70, 229, 0.12), transparent 45%), radial-gradient(circle at 12% 88%, rgba(37, 99, 235, 0.10), transparent 45%)",
         }}
       >
         <div
@@ -38,14 +38,13 @@ export default function OpenGraphImage() {
                 width: "48px",
                 height: "48px",
                 borderRadius: "12px",
-                backgroundColor: "#0e131b",
-                border: "2px solid rgba(56, 189, 248, 0.55)",
+                background: "linear-gradient(135deg, #4F46E5 0%, #2563EB 100%)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "24px",
                 fontWeight: 700,
-                color: "#38bdf8",
+                color: "#FFFFFF",
               }}
             >
               H
@@ -55,9 +54,10 @@ export default function OpenGraphImage() {
                 fontSize: "28px",
                 fontWeight: 700,
                 letterSpacing: "-0.02em",
+                color: "#0F172A",
               }}
             >
-              {SITE_CONFIG.name}
+              HingeOut
             </span>
           </div>
 
@@ -65,9 +65,9 @@ export default function OpenGraphImage() {
             style={{
               padding: "8px 18px",
               borderRadius: "9999px",
-              backgroundColor: "rgba(56, 189, 248, 0.14)",
-              border: "1px solid rgba(56, 189, 248, 0.35)",
-              color: "#7dd3fc",
+              backgroundColor: "#EEF2FF",
+              border: "1px solid #C7D2FE",
+              color: "#4F46E5",
               fontSize: "20px",
               fontWeight: 600,
             }}
@@ -84,19 +84,20 @@ export default function OpenGraphImage() {
               lineHeight: 1.08,
               letterSpacing: "-0.03em",
               maxWidth: "960px",
+              color: "#0F172A",
             }}
           >
-            Verified jobs, internships, and off-campus opportunities.
+            Discover opportunities. Build your career.
           </div>
           <div
             style={{
               fontSize: "26px",
-              color: "#94a3b8",
+              color: "#475569",
               maxWidth: "860px",
             }}
           >
-            Direct apply links, curated fresher drives, and early-career roles
-            updated regularly.
+            Explore jobs, internships, and career resources from companies that
+            are hiring.
           </div>
         </div>
 
@@ -105,21 +106,19 @@ export default function OpenGraphImage() {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: "1px solid rgba(148, 163, 184, 0.2)",
+            borderTop: "1px solid #E2E8F0",
             paddingTop: "24px",
             fontSize: "20px",
-            color: "#38bdf8",
+            color: "#475569",
           }}
         >
-          <span>hingeout.com</span>
-          <span style={{ color: "#94a3b8" }}>
-            Browse open roles &amp; job alerts
+          <span>Direct company career portal links</span>
+          <span style={{ fontWeight: 600, color: "#4F46E5" }}>
+            hingeout.com
           </span>
         </div>
       </div>
     ),
-    {
-      ...size,
-    }
+    { ...size },
   );
 }

@@ -1,6 +1,3 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -8,115 +5,116 @@ import {
   Briefcase,
   Building2,
   Calendar,
+  CheckCircle2,
   Clock,
-  DollarSign,
+  IndianRupee,
   MapPin,
+  ShieldCheck,
 } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { JobCard } from "@/components/JobCard";
 import { JobPageTracker } from "@/components/JobPageTracker";
-import { FadeIn } from "@/components/MotionPrimitives";
+import { SaveJobButton } from "@/components/SaveJobButton";
 import { ShareButtons } from "@/components/ShareButtons";
 import { TrackedApplyLink } from "@/components/TrackedApplyLink";
+import { Badge } from "@/components/ui/Badge";
+import { buttonStyles } from "@/components/ui/Button";
+import { CompanyAvatar } from "@/components/ui/CompanyAvatar";
 import {
   formatJobDate,
   getJobBySlug,
+  getSortedJobs,
   isJobExpired,
-  jobs,
 } from "@/data/jobs";
-import { getCanonicalUrl } from "@/lib/site";
-
-interface JobDetailPageProps {
-  params: Promise<{ slug: string }>;
-}
+import {
+  getCompanyMeta,
+  getCompanySlug,
+  getJobCategory,
+  getJobSkills,
+} from "@/lib/jobs-meta";
+import { SITE_CONFIG, getCanonicalUrl } from "@/lib/site";
 
 export const dynamicParams = false;
 
-export async function generateStaticParams() {
-  return jobs.map((job) => ({
-    slug: job.slug,
-  }));
+export function generateStaticParams() {
+  return getSortedJobs().map((job) => ({ slug: job.slug }));
 }
 
 export async function generateMetadata({
   params,
-}: JobDetailPageProps): Promise<Metadata> {
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
   const { slug } = await params;
   const job = getJobBySlug(slug);
-
   if (!job) {
     return {
-      title: "Job Not Found",
+      title: "Opportunity not found",
     };
   }
 
-  const canonical = getCanonicalUrl(`/jobs/${job.slug}`);
+  const canonicalUrl = getCanonicalUrl(`/jobs/${job.slug}`);
   const title = `${job.title} at ${job.company}`;
-  const description = `${job.workMode} · ${job.type} · ${job.location}. ${job.description}`;
-  const ogImageUrl = getCanonicalUrl(`/jobs/${job.slug}/opengraph-image`);
+  const description = `${job.type} • ${job.workMode} • ${job.location}. ${job.description.slice(0, 145)}`;
 
   return {
     title,
     description,
     alternates: {
-      canonical,
+      canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: `${title} | ${SITE_CONFIG.name}`,
       description,
-      url: canonical,
+      url: canonicalUrl,
       type: "article",
-      publishedTime: job.postedAt,
-      images: [
-        {
-          url: ogImageUrl,
-          width: 1200,
-          height: 630,
-          alt: `${job.title} at ${job.company}`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [ogImageUrl],
     },
   };
 }
 
-function mapEmploymentType(type: string): string {
-  switch (type) {
-    case "Full-time":
-      return "FULL_TIME";
-    case "Part-time":
-      return "PART_TIME";
-    case "Contract":
-      return "CONTRACTOR";
-    case "Internship":
-      return "INTERN";
-    default:
-      return "OTHER";
-  }
-}
-
-export default async function JobDetailPage({ params }: JobDetailPageProps) {
+export default async function JobDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   const job = getJobBySlug(slug);
-
-  if (!job) {
-    notFound();
-  }
+  if (!job) notFound();
 
   const expired = isJobExpired(job);
   const canonicalUrl = getCanonicalUrl(`/jobs/${job.slug}`);
+  const category = getJobCategory(job);
+  const skills = getJobSkills(job, 6);
+  const companyMeta = getCompanyMeta(job.company);
+
+  const similarJobs = getSortedJobs()
+    .filter((candidate) => candidate.slug !== job.slug && !isJobExpired(candidate))
+    .sort((a, b) => {
+      const aMatch =
+        getJobCategory(a) === category || a.company === job.company ? 1 : 0;
+      const bMatch =
+        getJobCategory(b) === category || b.company === job.company ? 1 : 0;
+      return bMatch - aMatch || b.postedAt.localeCompare(a.postedAt);
+    })
+    .slice(0, 3);
+
+  const employmentTypeMap = {
+    "Full-time": "FULL_TIME",
+    "Part-time": "PART_TIME",
+    Contract: "CONTRACTOR",
+    Internship: "INTERN",
+  } as const;
 
   const jobPostingJsonLd = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     title: job.title,
-    description: `${job.description}\n\nRequirements:\n${job.requirements.map((req) => `- ${req}`).join("\n")}`,
+    description: `${job.description}\n\nRequirements:\n- ${job.requirements.join("\n- ")}`,
     datePosted: job.postedAt,
-    ...(job.expiresAt ? { validThrough: `${job.expiresAt}T23:59:59Z` } : {}),
-    employmentType: mapEmploymentType(job.type),
+    ...(job.expiresAt ? { validThrough: job.expiresAt } : {}),
+    employmentType: employmentTypeMap[job.type],
     hiringOrganization: {
       "@type": "Organization",
       name: job.company,
@@ -159,7 +157,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
   };
 
   return (
-    <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div className="bg-[#F8FAFC] py-8 sm:py-12">
       <JobPageTracker slug={job.slug} />
       <script
         type="application/ld+json"
@@ -174,145 +172,181 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
         }}
       />
 
-      <nav aria-label="Breadcrumb" className="mb-6">
-        <ol className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-          <li>
-            <Link href="/" className="transition-colors hover:text-sky-300">
-              Home
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link href="/jobs" className="transition-colors hover:text-sky-300">
-              Jobs
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="truncate font-medium text-slate-200">
-            {job.title}
-          </li>
-        </ol>
-      </nav>
+      <article className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Breadcrumb & Back */}
+        <nav aria-label="Breadcrumb" className="mb-4">
+          <ol className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
+            <li>
+              <Link href="/" className="transition hover:text-[#4F46E5]">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <Link href="/jobs" className="transition hover:text-[#4F46E5]">
+                Jobs
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="truncate font-medium text-[#475569]">
+              {job.title}
+            </li>
+          </ol>
+        </nav>
 
-      <Link
-        href="/jobs"
-        className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-slate-300 transition-colors hover:text-sky-300"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        <span>Back to all jobs</span>
-      </Link>
-
-      {expired ? (
-        <div
-          role="status"
-          className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 text-amber-200"
+        <Link
+          href="/jobs"
+          className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-[#475569] transition hover:text-[#4F46E5]"
         >
-          <AlertTriangle
-            className="mt-0.5 h-5 w-5 shrink-0 text-amber-300"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="text-sm font-semibold text-amber-200">
-              This job is closed
-            </p>
-            <p className="mt-0.5 text-xs text-amber-200/80">
-              Applications closed on{" "}
-              {job.expiresAt ? formatJobDate(job.expiresAt) : "the expiry date"}.
-              This listing remains archived for reference—explore{" "}
-              <Link href="/jobs" className="underline underline-offset-4">
-                active roles
-              </Link>{" "}
-              for current openings.
-            </p>
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+          <span>Back to all opportunities</span>
+        </Link>
+
+        {expired ? (
+          <div
+            role="status"
+            className="mt-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"
+          >
+            <AlertTriangle
+              aria-hidden="true"
+              className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]"
+            />
+            <div>
+              <p className="text-sm font-semibold text-[#0F172A]">
+                This opportunity is closed
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#475569]">
+                Applications closed on{" "}
+                {job.expiresAt ? formatJobDate(job.expiresAt) : "the expiry date"}.
+                This page stays archived for reference — explore{" "}
+                <Link
+                  href="/jobs"
+                  className="font-semibold text-[#4F46E5] underline underline-offset-4"
+                >
+                  active roles
+                </Link>{" "}
+                for open positions.
+              </p>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <FadeIn>
-        <header className="mt-6 rounded-2xl border border-slate-800/90 bg-[#0e131b] p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-0.5 text-xs font-medium text-sky-300">
-              {job.workMode}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-800/80 px-3 py-0.5 text-xs font-medium text-slate-300">
-              {job.type}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-indigo-400/25 bg-indigo-500/10 px-3 py-0.5 text-xs font-medium text-indigo-300">
-              {job.level}
-            </span>
-          </div>
+        {/* Hero Summary Header Card */}
+        <header className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-4">
+              <CompanyAvatar company={job.company} size="lg" />
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={expired ? "danger" : "success"}>
+                    {expired ? "Closed" : "Accepting applications"}
+                  </Badge>
+                  <Badge
+                    variant={job.type === "Internship" ? "secondary" : "primary"}
+                  >
+                    {job.type}
+                  </Badge>
+                  <Badge variant="neutral">{job.workMode}</Badge>
+                  <Badge variant="neutral">{category}</Badge>
+                </div>
 
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-            {job.title}
-          </h1>
-
-          <dl className="mt-5 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
-            <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-slate-500" aria-hidden="true" />
-              <dt className="sr-only">Company</dt>
-              <dd className="font-medium text-slate-100">{job.company}</dd>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-slate-500" aria-hidden="true" />
-              <dt className="sr-only">Location</dt>
-              <dd>{job.location}</dd>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-slate-500" aria-hidden="true" />
-              <dt className="text-slate-400">Posted:</dt>
-              <dd>
-                <time dateTime={job.postedAt}>{formatJobDate(job.postedAt)}</time>
-              </dd>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-slate-500" aria-hidden="true" />
-              <dt className="text-slate-400">Expires:</dt>
-              <dd>
-                {job.expiresAt ? (
-                  <time dateTime={job.expiresAt}>
-                    {formatJobDate(job.expiresAt)}
-                  </time>
-                ) : (
-                  <span>Open until filled</span>
-                )}
-              </dd>
-            </div>
-
-            {job.salary ? (
-              <div className="flex items-center gap-2 sm:col-span-2">
-                <DollarSign
-                  className="h-4 w-4 text-emerald-400"
-                  aria-hidden="true"
-                />
-                <dt className="text-slate-400">Compensation:</dt>
-                <dd className="font-medium text-emerald-300">{job.salary}</dd>
+                <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                  {job.title}
+                </h1>
+                <p className="mt-1 text-base font-medium text-[#475569]">
+                  {job.company}
+                </p>
               </div>
-            ) : null}
+            </div>
+          </div>
+
+          {/* Metadata Strip */}
+          <dl className="mt-6 grid gap-3 rounded-xl border border-[#F1F5F9] bg-[#F8FAFC] p-4 text-sm text-[#475569] sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-center gap-2">
+              <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#94A3B8]" />
+              <div>
+                <dt className="text-xs text-[#94A3B8]">Location</dt>
+                <dd className="font-medium text-[#0F172A]">{job.location}</dd>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Briefcase
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-[#94A3B8]"
+              />
+              <div>
+                <dt className="text-xs text-[#94A3B8]">Experience</dt>
+                <dd className="font-medium text-[#0F172A]">{job.level}</dd>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Calendar
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-[#94A3B8]"
+              />
+              <div>
+                <dt className="text-xs text-[#94A3B8]">Posted date</dt>
+                <dd className="font-medium text-[#0F172A]">
+                  <time dateTime={job.postedAt}>{formatJobDate(job.postedAt)}</time>
+                </dd>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {job.salary ? (
+                <>
+                  <IndianRupee
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-[#16A34A]"
+                  />
+                  <div>
+                    <dt className="text-xs text-[#94A3B8]">Compensation</dt>
+                    <dd className="font-semibold text-[#16A34A]">{job.salary}</dd>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Clock
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-[#94A3B8]"
+                  />
+                  <div>
+                    <dt className="text-xs text-[#94A3B8]">Status</dt>
+                    <dd className="font-medium text-[#0F172A]">
+                      {job.expiresAt
+                        ? `Closes ${formatJobDate(job.expiresAt)}`
+                        : "Open until filled"}
+                    </dd>
+                  </div>
+                </>
+              )}
+            </div>
           </dl>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-6">
+          {/* Primary Actions */}
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#F1F5F9] pt-6">
             {job.applyLinks && job.applyLinks.length > 0 ? (
-              job.applyLinks.map((linkItem, index) => (
+              job.applyLinks.map((linkItem, idx) => (
                 <TrackedApplyLink
                   key={linkItem.url}
                   slug={job.slug}
                   href={linkItem.url}
                   label={linkItem.label}
-                  className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-colors ${
-                    expired
-                      ? "border border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                      : index === 0
-                        ? "bg-sky-400 text-slate-950 hover:bg-sky-300"
-                        : "border border-sky-400/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
-                  }`}
+                  className={buttonStyles({
+                    variant: expired
+                      ? "outline"
+                      : idx === 0
+                        ? "primary"
+                        : "secondary",
+                    size: "lg",
+                  })}
                 >
                   <span>
                     {expired ? `${linkItem.label} (closed)` : linkItem.label}
                   </span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                 </TrackedApplyLink>
               ))
             ) : (
@@ -320,67 +354,195 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                 slug={job.slug}
                 href={job.applyUrl}
                 label={`Apply at ${job.company}`}
-                className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-colors ${
-                  expired
-                    ? "border border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                    : "bg-sky-400 text-slate-950 hover:bg-sky-300"
-                }`}
+                className={buttonStyles({
+                  variant: expired ? "outline" : "primary",
+                  size: "lg",
+                })}
               >
                 <span>
-                  {expired ? "Apply link (role closed)" : `Apply at ${job.company}`}
+                  {expired
+                    ? "Official listing (closed)"
+                    : `Apply on ${job.company}`}
                 </span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
               </TrackedApplyLink>
             )}
 
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-              <Briefcase className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              <span>External application page</span>
+            <SaveJobButton
+              slug={job.slug}
+              title={job.title}
+              company={job.company}
+              size="lg"
+            />
+
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#475569] sm:ml-auto">
+              <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#16A34A]" />
+              Redirects directly to the official hiring portal
             </span>
           </div>
         </header>
-      </FadeIn>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-3">
-        <FadeIn delay={0.05} className="space-y-8 lg:col-span-2">
-          <section className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-6 sm:p-8">
-            <h2 className="text-lg font-semibold tracking-tight text-slate-100">
-              About the role
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-              {job.description}
-            </p>
+        {/* 2-Column Job Content + Action Sidebar */}
+        <div className="mt-8 grid gap-8 lg:grid-cols-3 lg:items-start">
+          <div className="space-y-6 lg:col-span-2">
+            {/* Description */}
+            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-8">
+              <h2 className="text-lg font-semibold text-[#0F172A]">
+                Job description
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#475569] sm:text-base">
+                {job.description}
+              </p>
 
-            <h2 className="mt-8 text-lg font-semibold tracking-tight text-slate-100">
-              Requirements
-            </h2>
-            <ul className="mt-3 list-disc space-y-2.5 pl-5 text-sm text-slate-300 sm:text-base">
-              {job.requirements.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-        </FadeIn>
+              <h2 className="mt-8 text-lg font-semibold text-[#0F172A]">
+                Responsibilities &amp; required qualifications
+              </h2>
+              <ul className="mt-4 space-y-3">
+                {job.requirements.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2.5 text-sm leading-relaxed text-[#475569] sm:text-base"
+                  >
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="mt-1 h-4 w-4 shrink-0 text-[#4F46E5]"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
 
-        <FadeIn delay={0.1} className="space-y-6">
-          <aside className="rounded-2xl border border-slate-800/90 bg-[#0e131b] p-6">
-            <h2 className="text-base font-semibold tracking-tight text-slate-100">
-              Share this role
-            </h2>
-            <p className="mt-1.5 text-xs text-slate-400">
-              Copy a ready-to-post caption or share directly with your network.
-            </p>
-            <div className="mt-4">
-              <ShareButtons
-                slug={job.slug}
-                title={job.title}
-                company={job.company}
-                url={canonicalUrl}
-              />
-            </div>
+              {/* Skills */}
+              {skills.length > 0 ? (
+                <div className="mt-8 border-t border-[#F1F5F9] pt-6">
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-[#0F172A]">
+                    Key skills &amp; focus areas
+                  </h2>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {skills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#0F172A]"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          </div>
+
+          {/* Right Sidebar */}
+          <aside className="space-y-6">
+            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+              <div className="flex items-center gap-3">
+                <CompanyAvatar company={job.company} size="md" />
+                <div>
+                  <h2 className="text-base font-semibold text-[#0F172A]">
+                    {job.company}
+                  </h2>
+                  <p className="text-xs text-[#475569]">{companyMeta.tagline}</p>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-2 border-t border-[#F1F5F9] pt-4 text-xs text-[#475569]">
+                <p className="flex items-center justify-between">
+                  <span>Work arrangement</span>
+                  <span className="font-semibold text-[#0F172A]">{job.workMode}</span>
+                </p>
+                <p className="flex items-center justify-between">
+                  <span>Role type</span>
+                  <span className="font-semibold text-[#0F172A]">{job.type}</span>
+                </p>
+                <p className="flex items-center justify-between">
+                  <span>Experience level</span>
+                  <span className="font-semibold text-[#0F172A]">{job.level}</span>
+                </p>
+              </div>
+
+              <div className="mt-5 space-y-2.5">
+                {!expired ? (
+                  <TrackedApplyLink
+                    slug={job.slug}
+                    href={job.applyLinks?.[0]?.url ?? job.applyUrl}
+                    label={`Sidebar Apply — ${job.title}`}
+                    className={buttonStyles({
+                      variant: "primary",
+                      size: "md",
+                      fullWidth: true,
+                    })}
+                  >
+                    <span>Apply directly</span>
+                    <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                  </TrackedApplyLink>
+                ) : null}
+
+                <SaveJobButton
+                  slug={job.slug}
+                  title={job.title}
+                  company={job.company}
+                  size="md"
+                  fullWidth
+                />
+              </div>
+
+              <Link
+                href={`/companies/${getCompanySlug(job.company)}`}
+                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:text-[#4338CA]"
+              >
+                <Building2 aria-hidden="true" className="h-3.5 w-3.5" />
+                See all roles at {job.company}
+              </Link>
+            </section>
+
+            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+              <h2 className="text-base font-semibold text-[#0F172A]">
+                Share this role
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#475569]">
+                Copy a ready-to-share caption or post this opportunity on LinkedIn.
+              </p>
+              <div className="mt-4">
+                <ShareButtons
+                  slug={job.slug}
+                  title={job.title}
+                  company={job.company}
+                  url={canonicalUrl}
+                />
+              </div>
+            </section>
           </aside>
-        </FadeIn>
-      </div>
-    </article>
+        </div>
+
+        {/* Similar Opportunities */}
+        {similarJobs.length > 0 ? (
+          <section className="mt-14 border-t border-[#E2E8F0] pt-10">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+                  Keep Exploring
+                </p>
+                <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">
+                  Similar opportunities
+                </h2>
+              </div>
+              <Link
+                href="/jobs"
+                className="text-sm font-semibold text-[#4F46E5] hover:text-[#4338CA]"
+              >
+                Explore all jobs
+              </Link>
+            </div>
+
+            <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {similarJobs.map((similar, idx) => (
+                <JobCard key={similar.slug} job={similar} index={idx} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </article>
+    </div>
   );
 }

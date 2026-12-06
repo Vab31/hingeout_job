@@ -3,114 +3,141 @@ import Link from "next/link";
 import { SITE_CONFIG } from "@/lib/site";
 
 export function Footer() {
-  const year = new Date().getUTCFullYear();
+  const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-slate-800/80 bg-[#07090d]">
+    <footer className="border-t border-[#E2E8F0] bg-white">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-5">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 text-base font-semibold text-slate-100"
+              className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-[#0F172A]"
             >
               <Image
                 src="/images/hingeout-logo.svg"
                 alt=""
-                width={26}
-                height={26}
-                className="h-6 w-6 rounded-md"
+                width={28}
+                height={28}
+                unoptimized
+                className="h-7 w-7 rounded-lg"
               />
-              <span>{SITE_CONFIG.name}</span>
+              <span>HingeOut</span>
             </Link>
-            <p className="mt-3 max-w-md text-sm text-slate-400">
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#475569]">
               {SITE_CONFIG.description}
             </p>
           </div>
 
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Platform
-            </h2>
-            <ul className="mt-3 space-y-2.5 text-sm text-slate-400">
-              <li>
-                <Link href="/jobs" className="transition-colors hover:text-sky-300">
-                  Browse jobs
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/#latest-jobs"
-                  className="transition-colors hover:text-sky-300"
-                >
-                  Latest opportunities
-                </Link>
-              </li>
-              <li>
-                <Link href="/#about" className="transition-colors hover:text-sky-300">
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/#early-access"
-                  className="transition-colors hover:text-sky-300"
-                >
-                  Job alerts
-                </Link>
-              </li>
-              <li>
-                <Link href="/#faq" className="transition-colors hover:text-sky-300">
-                  FAQ
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                Opportunities
+              </h2>
+              <ul className="mt-3.5 space-y-2.5 text-sm text-[#475569]">
+                <li>
+                  <Link href="/jobs" className="transition hover:text-[#4F46E5]">
+                    Explore Jobs
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/jobs?type=Internship"
+                    className="transition hover:text-[#4F46E5]"
+                  >
+                    Internships
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/jobs?type=Full-time"
+                    className="transition hover:text-[#4F46E5]"
+                  >
+                    Full-time Roles
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/jobs?saved=1"
+                    className="transition hover:text-[#4F46E5]"
+                  >
+                    Saved Roles
+                  </Link>
+                </li>
+              </ul>
+            </div>
 
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Resources
-            </h2>
-            <ul className="mt-3 space-y-2.5 text-sm text-slate-400">
-              <li>
-                <Link
-                  href="/dashboard"
-                  className="transition-colors hover:text-sky-300"
-                >
-                  Analytics
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/sitemap.xml"
-                  className="transition-colors hover:text-sky-300"
-                >
-                  Sitemap
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/robots.txt"
-                  className="transition-colors hover:text-sky-300"
-                >
-                  Robots.txt
-                </Link>
-              </li>
-              <li>
-                <a
-                  href={`mailto:${SITE_CONFIG.contactEmail}`}
-                  className="transition-colors hover:text-sky-300"
-                >
-                  {SITE_CONFIG.contactEmail}
-                </a>
-              </li>
-            </ul>
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                Resources
+              </h2>
+              <ul className="mt-3.5 space-y-2.5 text-sm text-[#475569]">
+                <li>
+                  <Link href="/resources" className="transition hover:text-[#4F46E5]">
+                    Career Guides
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/#about" className="transition hover:text-[#4F46E5]">
+                    About HingeOut
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/#early-access"
+                    className="transition hover:text-[#4F46E5]"
+                  >
+                    Job Alerts
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/#faq" className="transition hover:text-[#4F46E5]">
+                    FAQs
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                Platform
+              </h2>
+              <ul className="mt-3.5 space-y-2.5 text-sm text-[#475569]">
+                <li>
+                  <Link href="/dashboard" className="transition hover:text-[#4F46E5]">
+                    Analytics Sign In
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/sitemap.xml" className="transition hover:text-[#4F46E5]">
+                    Sitemap
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/robots.txt" className="transition hover:text-[#4F46E5]">
+                    Robots.txt
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href={`mailto:${SITE_CONFIG.contactEmail}`}
+                    className="break-all transition hover:text-[#4F46E5]"
+                  >
+                    {SITE_CONFIG.contactEmail}
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-slate-800/70 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
-          <p>© {year} {SITE_CONFIG.name}. All rights reserved.</p>
-          <p>Built for students, freshers &amp; early-career job seekers.</p>
+        <div className="mt-10 flex flex-col gap-3 border-t border-[#E2E8F0] pt-6 text-xs text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[#475569]">
+            © {year} {SITE_CONFIG.name}. Verified opportunities &amp; career discovery.
+          </p>
+          <p className="text-[#475569]">
+            Direct company application links — zero broker friction.
+          </p>
         </div>
       </div>
     </footer>

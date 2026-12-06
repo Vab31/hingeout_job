@@ -6,6 +6,7 @@ import {
   type TrackingEventRecord,
 } from "@/lib/analytics";
 import { createRateLimiter, getClientIp, sanitizeField } from "@/lib/api-utils";
+import { isMongoConfigured, saveTrackingEventToMongo } from "@/lib/mongodb";
 
 const VALID_EVENTS = new Set([
   "page_view",
@@ -133,10 +134,11 @@ export async function POST(request: NextRequest) {
   appendLocalTrackingEvent(record);
 
   const webhookUrl = process.env.GOOGLE_SHEET_TRACKING_WEBHOOK_URL?.trim();
+  const mongoReady = isMongoConfigured();
 
-  if (!webhookUrl) {
+  if (!webhookUrl && !mongoReady) {
     console.info(
-      "[track] GOOGLE_SHEET_TRACKING_WEBHOOK_URL is not set; logging event locally:",
+      "[track] Neither MONGODB_URI nor GOOGLE_SHEET_TRACKING_WEBHOOK_URL is set; logging event locally:",
       record
     );
     return NextResponse.json({
@@ -145,36 +147,53 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  try {
-    const webhookResponse = await fetch(webhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(record),
-      redirect: "follow",
-    });
+  const tasks: Array<Promise<{ channel: string; ok: boolean }>> = [];
 
-    if (!webhookResponse.ok) {
-      console.error(
-        "[track] Webhook returned non-OK status:",
-        webhookResponse.status
-      );
-      return NextResponse.json(
-        { ok: false, error: "Failed to forward tracking event." },
-        { status: 502 }
-      );
-    }
+  if (mongoReady) {
+    tasks.push(
+      saveTrackingEventToMongo(record).then((ok) => ({
+        channel: "mongodb",
+        ok,
+      }))
+    );
+  }
 
-    return NextResponse.json({
-      ok: true,
-      mode: "webhook",
-    });
-  } catch (error) {
-    console.error("[track] Failed to forward to webhook:", error);
+  if (webhookUrl) {
+    tasks.push(
+      fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(record),
+        redirect: "follow",
+      })
+        .then((res) => {
+          if (!res.ok) {
+            console.error("[track] Webhook returned non-OK status:", res.status);
+          }
+          return { channel: "webhook", ok: res.ok };
+        })
+        .catch((error) => {
+          console.error("[track] Failed to forward to webhook:", error);
+          return { channel: "webhook", ok: false };
+        })
+    );
+  }
+
+  const results = await Promise.all(tasks);
+  const succeeded = results.filter((r) => r.ok).map((r) => r.channel);
+
+  if (succeeded.length === 0) {
     return NextResponse.json(
-      { ok: false, error: "Network error while forwarding tracking event." },
+      { ok: false, error: "Failed to persist or forward tracking event." },
       { status: 502 }
     );
   }
+
+  return NextResponse.json({
+    ok: true,
+    mode: succeeded.includes("mongodb") ? "mongodb" : "webhook",
+    channels: succeeded,
+  });
 }

@@ -1,58 +1,66 @@
+import { Briefcase } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { JobsExplorer } from "@/components/JobsExplorer";
-import { FadeIn } from "@/components/MotionPrimitives";
-import { getSortedJobs } from "@/data/jobs";
-import { getCanonicalUrl, SITE_CONFIG } from "@/lib/site";
+import { Badge } from "@/components/ui/Badge";
+import { JobCardSkeleton } from "@/components/ui/Skeleton";
+import { getActiveJobs, getSortedJobs } from "@/data/jobs";
+import { SITE_CONFIG, getCanonicalUrl } from "@/lib/site";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const canonical = getCanonicalUrl("/jobs");
-  const title = "Browse Curated Tech Jobs";
-  const description =
-    "Filter remote, hybrid, and on-site engineering, design, and growth roles curated on Hingeout.";
+export const metadata: Metadata = {
+  title: "Explore Jobs & Internships",
+  description:
+    "Browse curated software engineering jobs, internships, and early-career opportunities at top technology and enterprise companies.",
+  alternates: {
+    canonical: getCanonicalUrl("/jobs"),
+  },
+  openGraph: {
+    title: "Explore Jobs & Internships | HingeOut",
+    description:
+      "Browse curated software engineering jobs, internships, and early-career opportunities at top technology and enterprise companies.",
+    url: getCanonicalUrl("/jobs"),
+    type: "website",
+  },
+};
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical,
-    },
-    openGraph: {
-      title: `${title} | ${SITE_CONFIG.name}`,
-      description,
-      url: canonical,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${title} | ${SITE_CONFIG.name}`,
-      description,
-    },
-  };
+function JobsExplorerSkeleton() {
+  return (
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <JobCardSkeleton key={idx} />
+      ))}
+    </div>
+  );
 }
 
 export default function JobsPage() {
   const allJobs = getSortedJobs();
+  const activeCount = getActiveJobs().length;
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <FadeIn>
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-            Job board
-          </p>
-          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-            Open roles
-          </h1>
-          <p className="mt-3 text-base text-slate-400">
-            Browse all curated roles below. Search by title, company, or stack,
-            and filter instantly by work mode or employment type.
-          </p>
-        </div>
-      </FadeIn>
+    <div className="bg-[#F8FAFC] py-10 sm:py-14">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <header className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <Badge variant="primary" className="mb-3">
+              <Briefcase aria-hidden="true" className="h-3.5 w-3.5" />
+              {activeCount} active openings • {allJobs.length} total listings
+            </Badge>
+            <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
+              Explore Career Opportunities
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#475569] sm:text-base">
+              Verified jobs, internships, and early-career roles on{" "}
+              {SITE_CONFIG.name}. Filter cleanly and apply directly on company
+              portals.
+            </p>
+          </div>
+        </header>
 
-      <div className="mt-8">
-        <JobsExplorer initialJobs={allJobs} />
+        <Suspense fallback={<JobsExplorerSkeleton />}>
+          <JobsExplorer initialJobs={allJobs} />
+        </Suspense>
       </div>
-    </section>
+    </div>
   );
 }

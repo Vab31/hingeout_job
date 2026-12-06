@@ -30,8 +30,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  colorScheme: "dark",
-  themeColor: "#07090d",
+  colorScheme: "light",
+  themeColor: "#F8FAFC",
 };
 
 export default function RootLayout({
@@ -40,8 +40,8 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="flex min-h-dvh flex-col bg-[#07090d] text-slate-100 antialiased">
+    <html lang="en">
+      <body className="flex min-h-dvh flex-col bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#4F46E5]/15 selection:text-[#312E81]">
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-RMC2E2HCY0"
           strategy="afterInteractive"

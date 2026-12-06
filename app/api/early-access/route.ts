@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { createRateLimiter, getClientIp, sanitizeField } from "@/lib/api-utils";
+import { isMongoConfigured, saveEarlyAccessToMongo } from "@/lib/mongodb";
 import { SITE_CONFIG } from "@/lib/site";
 
 export interface EarlyAccessPayload {
@@ -268,10 +269,11 @@ export async function POST(request: NextRequest) {
 
   const smtpReady = Boolean(smtpUser && smtpPass && toEmail);
   const webhookReady = Boolean(webhookUrl);
+  const mongoReady = isMongoConfigured();
 
-  if (!smtpReady && !webhookReady) {
+  if (!smtpReady && !webhookReady && !mongoReady) {
     console.info(
-      "[early-access] Neither SMTP_USER+SMTP_PASS nor GOOGLE_SHEET_WEBHOOK_URL is set; logging submission locally:",
+      "[early-access] Neither MongoDB, SMTP_USER+SMTP_PASS, nor GOOGLE_SHEET_WEBHOOK_URL is set; logging submission locally:",
       record
     );
     return NextResponse.json({
@@ -282,6 +284,15 @@ export async function POST(request: NextRequest) {
   }
 
   const tasks: Array<Promise<{ channel: string; ok: boolean }>> = [];
+
+  if (mongoReady) {
+    tasks.push(
+      saveEarlyAccessToMongo(record).then((ok) => ({
+        channel: "mongodb",
+        ok,
+      }))
+    );
+  }
 
   if (smtpReady) {
     tasks.push(

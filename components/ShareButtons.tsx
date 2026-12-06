@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useToast } from "@/components/ui/Toast";
 import { buildTrackedShareUrl, trackJobEvent } from "@/lib/tracking";
 
 interface ShareButtonsProps {
@@ -28,10 +29,18 @@ function legacyCopy(text: string): boolean {
 }
 
 export function ShareButtons({ slug, title, company, url }: ShareButtonsProps) {
+  const { showToast } = useToast();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [statusMessage, setStatusMessage] = useState("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastMessageRef = useRef("");
+
+  const trackedCopyUrl = buildTrackedShareUrl(url, "share");
+  const trackedLinkedinUrl = buildTrackedShareUrl(url, "linkedin");
+  const captionWithUrl = `${title} at ${company} — apply directly on HingeOut: ${trackedCopyUrl}`;
+  const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
+    trackedLinkedinUrl,
+  )}`;
 
   useEffect(() => {
     return () => {
@@ -39,29 +48,25 @@ export function ShareButtons({ slug, title, company, url }: ShareButtonsProps) {
     };
   }, []);
 
-  const trackedCopyUrl = buildTrackedShareUrl(url, "share");
-  const trackedLinkedinUrl = buildTrackedShareUrl(url, "linkedin");
-  const caption = `${title} at ${company} — open role on Hingeout`;
-  const captionWithUrl = `${caption}\n${trackedCopyUrl}`;
-
-  const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(trackedLinkedinUrl)}`;
-
   const announce = (ok: boolean) => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    let message = ok ? "Copied" : "Copy failed";
-    if (message === lastMessageRef.current) {
-      message += "\u00A0";
-    }
-    lastMessageRef.current = message;
+    const nextMsg = ok ? "Copied to clipboard" : "Press Ctrl+C to copy";
+    const resolved =
+      lastMessageRef.current === nextMsg ? `${nextMsg}\u00A0` : nextMsg;
+    lastMessageRef.current = resolved;
     setCopyState(ok ? "copied" : "failed");
-    setStatusMessage("");
-    requestAnimationFrame(() => {
-      setStatusMessage(message);
+    setStatusMessage(resolved);
+    showToast({
+      title: ok ? "Job caption copied" : "Copy manually",
+      description: ok
+        ? "Tracked link & caption ready to paste."
+        : "Clipboard access blocked by browser.",
+      tone: ok ? "success" : "error",
     });
     timerRef.current = setTimeout(() => {
       setCopyState("idle");
       setStatusMessage("");
-    }, 2200);
+    }, 2400);
   };
 
   const handleCopy = async () => {
@@ -95,37 +100,19 @@ export function ShareButtons({ slug, title, company, url }: ShareButtonsProps) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative inline-flex items-center">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex min-h-10 min-w-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-100 transition-colors hover:border-sky-400/50 hover:bg-slate-800"
-          >
-            {copyState === "copied" ? (
-              <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-            ) : (
-              <Copy className="h-4 w-4 text-sky-300" aria-hidden="true" />
-            )}
-            <span>{copyState === "copied" ? "Copied caption" : "Copy caption"}</span>
-          </button>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm font-medium text-[#0F172A] transition hover:border-[#CBD5E1] hover:bg-[#F1F5F9] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+        >
+          {copyState === "copied" ? (
+            <Check aria-hidden="true" className="h-4 w-4 text-[#16A34A]" />
+          ) : (
+            <Copy aria-hidden="true" className="h-4 w-4 text-[#4F46E5]" />
+          )}
+          <span>{copyState === "copied" ? "Copied link" : "Copy share caption"}</span>
+        </button>
 
-          <span
-            role="status"
-            aria-live="polite"
-            className={`pointer-events-none ml-2.5 text-xs font-medium transition-opacity duration-150 ${
-              copyState === "idle"
-                ? "opacity-0"
-                : copyState === "copied"
-                  ? "text-emerald-300 opacity-100"
-                  : "text-rose-300 opacity-100"
-            }`}
-          >
-            {statusMessage}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
         <a
           href={linkedinUrl}
           target="_blank"
@@ -138,12 +125,26 @@ export function ShareButtons({ slug, title, company, url }: ShareButtonsProps) {
               targetUrl: trackedLinkedinUrl,
             })
           }
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:text-sky-300"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] transition hover:border-[#CBD5E1] hover:text-[#2563EB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
         >
-          <span>LinkedIn</span>
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Share on LinkedIn</span>
+          <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
         </a>
       </div>
+
+      <p
+        role="status"
+        aria-live="polite"
+        className={`text-xs font-medium transition-opacity duration-150 ${
+          copyState === "idle"
+            ? "sr-only"
+            : copyState === "copied"
+              ? "text-[#16A34A]"
+              : "text-[#DC2626]"
+        }`}
+      >
+        {statusMessage}
+      </p>
     </div>
   );
 }

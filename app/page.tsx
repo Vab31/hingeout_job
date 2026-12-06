@@ -1,414 +1,505 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import {
   ArrowRight,
-  Bell,
+  BarChart3,
+  BookOpen,
   Briefcase,
+  Building2,
+  CheckCircle2,
+  Code2,
   Compass,
-  Filter,
+  Cpu,
   GraduationCap,
-  MapPin,
-  Share2,
+  Layers,
+  Server,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CategoryCard } from "@/components/CategoryCard";
+import { CompanyCard } from "@/components/CompanyCard";
 import { EarlyAccessForm } from "@/components/EarlyAccessForm";
 import { FaqAccordion } from "@/components/FaqAccordion";
+import { HeroSearchBar } from "@/components/HeroSearchBar";
 import { JobCard } from "@/components/JobCard";
-import { FadeIn } from "@/components/MotionPrimitives";
-import { formatJobDate, getActiveJobs } from "@/data/jobs";
-import { getCanonicalUrl, SITE_CONFIG } from "@/lib/site";
+import { Badge } from "@/components/ui/Badge";
+import { buttonStyles } from "@/components/ui/Button";
+import { getActiveJobs, getSortedJobs, isJobExpired } from "@/data/jobs";
+import {
+  JOB_CATEGORIES,
+  getJobCategory,
+  type JobCategory,
+} from "@/lib/jobs-meta";
+import { SITE_CONFIG, getCanonicalUrl } from "@/lib/site";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const canonical = getCanonicalUrl("/");
-  const title = `${SITE_CONFIG.name} — Curated Jobs, Internships & Early-Career Roles`;
-  const description = SITE_CONFIG.description;
-  const ogImage = getCanonicalUrl("/opengraph-image");
+export const metadata: Metadata = {
+  title: {
+    absolute: "HingeOut — Discover Jobs, Internships & Career Opportunities",
+  },
+  description:
+    "Explore verified jobs, internships, and career resources from top engineering and enterprise companies hiring now.",
+  alternates: {
+    canonical: getCanonicalUrl("/"),
+  },
+  openGraph: {
+    title: "HingeOut — Discover Jobs, Internships & Career Opportunities",
+    description:
+      "Explore verified jobs, internships, and career resources from top engineering and enterprise companies hiring now.",
+    url: getCanonicalUrl("/"),
+    type: "website",
+  },
+};
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical,
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      type: "website",
-      images: [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          alt: `${SITE_CONFIG.name} — Curated Jobs & Internships`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [ogImage],
-    },
-  };
-}
+const CATEGORY_ICONS: Record<JobCategory, typeof Code2> = {
+  "Software Engineering": Code2,
+  "Embedded & Systems": Cpu,
+  "Consulting & Finance": Briefcase,
+  "Cloud & IT": Server,
+  "Data & AI": BarChart3,
+  "Product & Design": Layers,
+};
 
-const PLATFORM_HIGHLIGHTS = [
+const CAREER_RESOURCE_PREVIEWS = [
   {
-    title: "Verified direct links",
+    href: "/resources#resume-checklist",
+    tag: "Resume",
+    title: "Engineering & Fresher Resume Checklist",
     description:
-      "Every listing links straight to the official company careers page or application portal with zero spam redirects.",
-    icon: ShieldCheck,
+      "Highlight impact metrics, clean single-column structure, and ATS-ready technical skills.",
   },
   {
-    title: "Internships & fresher drives",
+    href: "/resources#internship-playbook",
+    tag: "Internships",
+    title: "Fresher & Internship Application Playbook",
     description:
-      "Curated off-campus hiring drives, internships, and entry-level openings tailored for 2025/2026 graduates.",
-    icon: GraduationCap,
+      "Apply early with targeted coursework projects, testing fundamentals, and clear outcomes.",
   },
   {
-    title: "Fast search & filtering",
+    href: "/resources#interview-prep",
+    tag: "Interviews",
+    title: "Technical & Behavioral Interview Framework",
     description:
-      "Filter open roles in seconds by Remote, Hybrid, or On-site work mode and Full-time or Internship type.",
-    icon: Filter,
-  },
-  {
-    title: "Alerts & easy sharing",
-    description:
-      "Subscribe for role alerts and share openings cleanly with friends or on LinkedIn in one click.",
-    icon: Share2,
-  },
-];
-
-const AUDIENCES = [
-  {
-    title: "Students & Freshers",
-    description:
-      "Discover off-campus drives and entry-level engineering, analytics, and IT openings without digging through clutter.",
-    icon: GraduationCap,
-  },
-  {
-    title: "Interns & New Grads",
-    description:
-      "Find internships and graduate programs with clear eligibility criteria, location tags, and direct apply links.",
-    icon: Briefcase,
-  },
-  {
-    title: "Early-career professionals",
-    description:
-      "Explore full-time roles across fast-moving teams and global technology leaders—all kept up to date.",
-    icon: Compass,
+      "Break down coding rounds, engineering diagnostics, and structured STAR discussions.",
   },
 ];
 
 export default function HomePage() {
-  const featuredHeroJobs = getActiveJobs(3);
-  const latestOpenJobs = getActiveJobs(6);
+  const allJobs = getSortedJobs();
+  const activeJobs = getActiveJobs();
+  const latestOpportunities = (activeJobs.length > 0 ? activeJobs : allJobs).slice(
+    0,
+    6,
+  );
+  const internships = (
+    activeJobs.filter((job) => job.type === "Internship").length > 0
+      ? activeJobs.filter((job) => job.type === "Internship")
+      : allJobs.filter((job) => job.type === "Internship")
+  ).slice(0, 3);
+
+  const uniqueLocations = Array.from(
+    new Set(allJobs.map((job) => job.location)),
+  ).sort((a, b) => a.localeCompare(b));
+
+  // Aggregate Featured Companies cleanly prioritizing active roles
+  const companyMap = new Map<
+    string,
+    {
+      company: string;
+      activeRoleCount: number;
+      totalRoleCount: number;
+      locations: Set<string>;
+    }
+  >();
+
+  for (const job of allJobs) {
+    const existing = companyMap.get(job.company) ?? {
+      company: job.company,
+      activeRoleCount: 0,
+      totalRoleCount: 0,
+      locations: new Set<string>(),
+    };
+    existing.totalRoleCount += 1;
+    if (!isJobExpired(job)) {
+      existing.activeRoleCount += 1;
+    }
+    existing.locations.add(job.location);
+    companyMap.set(job.company, existing);
+  }
+
+  const featuredCompanies = Array.from(companyMap.values())
+    .sort(
+      (a, b) =>
+        b.activeRoleCount - a.activeRoleCount ||
+        b.totalRoleCount - a.totalRoleCount ||
+        a.company.localeCompare(b.company),
+    )
+    .slice(0, 6);
+
+  // Count roles per category dynamically
+  const categoryCounts = new Map<JobCategory, number>();
+  for (const job of allJobs) {
+    const cat = getJobCategory(job);
+    categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
+  }
 
   const organizationJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE_CONFIG.name,
     url: SITE_CONFIG.url,
-    logo: getCanonicalUrl("/images/hingeout-logo.svg"),
+    logo: `${SITE_CONFIG.url}/images/hingeout-logo.svg`,
     description: SITE_CONFIG.description,
     email: SITE_CONFIG.contactEmail,
-    sameAs: [
-      SITE_CONFIG.socials.x,
-      SITE_CONFIG.socials.github,
-      SITE_CONFIG.socials.linkedin,
-    ],
   };
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
       />
 
-      {/* 1. Hero Section — Job Discovery First */}
-      <section className="bg-grid-pattern relative overflow-hidden border-b border-slate-800/80">
+      {/* HERO SECTION */}
+      <section className="relative overflow-hidden border-b border-[#E2E8F0] bg-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-40 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full bg-sky-500/12 blur-3xl"
+          className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-60"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-linear-to-b from-indigo-50/70 to-transparent"
         />
 
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-22 lg:grid-cols-12 lg:gap-12 lg:px-8">
-          <FadeIn className="lg:col-span-7">
-            <p className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-sky-300">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Verified Jobs &amp; Internships</span>
-            </p>
+        <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+          <div className="mx-auto max-w-3xl text-center">
+            <Badge variant="primary" className="mb-5 px-3 py-1">
+              <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+              {activeJobs.length > 0
+                ? `${activeJobs.length} verified roles open now`
+                : "Curated jobs & internships"}
+            </Badge>
 
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-slate-50 sm:text-5xl lg:text-6xl">
-              Discover verified jobs, internships, and off-campus drives.
+            <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-5xl sm:leading-[1.12]">
+              Discover opportunities. Build your career.
             </h1>
 
-            <p className="mt-4 max-w-xl text-base text-slate-300 sm:text-lg">
-              Direct engineering, analytics, and early-career openings from top
-              companies—organized cleanly so you can apply faster.
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#475569] sm:text-lg">
+              Explore jobs, internships and career opportunities from companies
+              that are hiring.
             </p>
+          </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <Link
-                href="/jobs"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-sky-400 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300"
-              >
-                <span>Browse all jobs</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+          <div className="mx-auto mt-8 max-w-4xl">
+            <HeroSearchBar locations={uniqueLocations} />
+          </div>
 
-              <Link
-                href="#early-access"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-700 bg-[#0e131b] px-6 py-3 text-sm font-semibold text-slate-100 transition-colors hover:border-sky-400/40 hover:text-sky-200"
-              >
-                <Bell className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                <span>Get job alerts</span>
-              </Link>
-            </div>
-          </FadeIn>
-
-          {/* Featured Live Roles Card */}
-          <FadeIn delay={0.08} className="lg:col-span-5">
-            <div className="rounded-2xl border border-slate-800/90 bg-[#0e131b]/95 p-4 shadow-[0_0_60px_-15px_rgba(56,189,248,0.2)] sm:p-5">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-800/80 pb-3.5">
-                <div className="flex items-center gap-2">
-                  <Briefcase className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                  <span className="text-xs font-semibold tracking-wide text-slate-200">
-                    Active Openings
-                  </span>
-                </div>
-                <Link
-                  href="/jobs"
-                  className="text-xs font-medium text-sky-300 transition-colors hover:text-sky-200"
-                >
-                  View all →
-                </Link>
-              </div>
-
-              <ul
-                className="mt-3.5 space-y-2.5"
-                aria-label="Latest active job openings"
-              >
-                {featuredHeroJobs.map((job) => (
-                  <li key={job.slug}>
-                    <Link
-                      href={`/jobs/${job.slug}`}
-                      className="block rounded-xl border border-slate-800/90 bg-[#07090d]/90 p-3.5 transition-colors hover:border-sky-400/40"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-100">
-                            {job.title}
-                          </p>
-                          <p className="mt-0.5 text-xs font-medium text-sky-300">
-                            {job.company}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">
-                          {job.type}
-                        </span>
-                      </div>
-
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-slate-500" aria-hidden="true" />
-                          <span>{job.location}</span>
-                        </span>
-                        <time dateTime={job.postedAt}>
-                          {formatJobDate(job.postedAt)}
-                        </time>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
-
-      {/* 2. Latest Opportunities (Prioritized right below Hero) */}
-      <section
-        id="latest-jobs"
-        className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
-      >
-        <FadeIn>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-                Latest opportunities
-              </p>
-              <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-                Open jobs &amp; internships right now
-              </h2>
-            </div>
-
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/jobs"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0e131b] px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:text-sky-300"
+              className={buttonStyles({ variant: "primary", size: "lg" })}
             >
-              <span>View all jobs</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Explore Opportunities
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/#early-access"
+              className={buttonStyles({ variant: "outline", size: "lg" })}
+            >
+              Get Job Updates
             </Link>
           </div>
-        </FadeIn>
 
-        <ul className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {latestOpenJobs.map((job, index) => (
-            <li key={job.slug}>
-              <FadeIn delay={0.04 * index} className="h-full">
-                <JobCard job={job} />
-              </FadeIn>
+          <ul className="mx-auto mt-8 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-[#475569] sm:text-sm">
+            <li className="inline-flex items-center gap-1.5">
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[#16A34A]" />
+              Direct company career portal links
             </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* 3. About Hingeout — Job Discovery & Distribution */}
-      <section
-        id="about"
-        className="scroll-mt-20 border-y border-slate-800/80 bg-[#090c12]"
-      >
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <FadeIn>
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-                Why Hingeout
-              </p>
-              <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-                Built for fast, clutter-free job discovery
-              </h2>
-              <p className="mt-3 text-sm text-slate-400 sm:text-base">
-                Every listing is structured with clear eligibility, location,
-                and direct company application links—no noisy middlemen.
-              </p>
-            </div>
-          </FadeIn>
-
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {PLATFORM_HIGHLIGHTS.map((feature, index) => {
-              const Icon = feature.icon;
-              return (
-                <li key={feature.title}>
-                  <FadeIn delay={0.05 * index} className="h-full">
-                    <article className="flex h-full flex-col rounded-2xl border border-slate-800/90 bg-[#0e131b] p-6 transition-colors hover:border-sky-400/35">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/25 bg-sky-500/10 text-sky-300">
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </div>
-                      <h3 className="mt-4 text-lg font-semibold tracking-tight text-slate-100">
-                        {feature.title}
-                      </h3>
-                      <p className="mt-2 text-sm text-slate-400">
-                        {feature.description}
-                      </p>
-                    </article>
-                  </FadeIn>
-                </li>
-              );
-            })}
+            <li className="inline-flex items-center gap-1.5">
+              <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#4F46E5]" />
+              Clean role specs &amp; clear eligibility
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <GraduationCap aria-hidden="true" className="h-4 w-4 text-[#2563EB]" />
+              Built for freshers, interns &amp; engineers
+            </li>
           </ul>
         </div>
       </section>
 
-      {/* 4. Who it's for */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <FadeIn>
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-              Who it&apos;s for
-            </p>
-            <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-              Curated for students &amp; early-career talent
-            </h2>
-          </div>
-        </FadeIn>
-
-        <ul className="mt-10 grid gap-5 md:grid-cols-3">
-          {AUDIENCES.map((item, index) => {
-            const Icon = item.icon;
-            return (
-              <li key={item.title}>
-                <FadeIn delay={0.05 * index} className="h-full">
-                  <article className="flex h-full flex-col rounded-2xl border border-slate-800/90 bg-[#0e131b] p-6">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/25 bg-sky-500/10 text-sky-300">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <h3 className="text-lg font-semibold tracking-tight text-slate-100">
-                        {item.title}
-                      </h3>
-                    </div>
-                    <p className="mt-3 text-sm text-slate-400">
-                      {item.description}
-                    </p>
-                  </article>
-                </FadeIn>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {/* 5. Job Alerts Form (Retention) */}
-      <section
-        id="early-access"
-        className="scroll-mt-20 border-t border-slate-800/80 bg-[#090c12]"
-      >
-        <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <FadeIn>
-            <div className="text-center">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
-                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Job alerts</span>
+      {/* 1. LATEST OPPORTUNITIES */}
+      <section className="bg-[#F8FAFC] py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+                Open Roles
               </p>
-              <h2
-                id="early-access-heading"
-                className="mt-2 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl"
-              >
-                Get notified when new jobs &amp; internships drop
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                Latest Opportunities
               </h2>
-              <p className="mx-auto mt-3 max-w-xl text-sm text-slate-400 sm:text-base">
-                Share your graduation year and role preferences—we&apos;ll send
-                relevant off-campus drives and openings straight to your inbox.
+              <p className="mt-1.5 text-sm text-[#475569] sm:text-base">
+                Fresh software engineering, diagnostics, and consulting openings
+                ready for direct application.
               </p>
             </div>
-          </FadeIn>
+            <Link
+              href="/jobs"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4F46E5] transition hover:text-[#4338CA]"
+            >
+              View all opportunities
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </div>
 
-          <FadeIn delay={0.08} className="mt-10">
-            <EarlyAccessForm />
-          </FadeIn>
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {latestOpportunities.map((job, idx) => (
+              <JobCard key={job.slug} job={job} index={idx} />
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 6. FAQ */}
-      <section
-        id="faq"
-        aria-labelledby="faq-heading"
-        className="scroll-mt-20 border-t border-slate-800/80"
-      >
-        <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <FadeIn>
-            <div className="text-center">
-              <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-                FAQ
+      {/* 2. FEATURED COMPANIES */}
+      <section className="border-y border-[#E2E8F0] bg-[#F1F5F9]/75 py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+                <Building2 aria-hidden="true" className="h-3.5 w-3.5" />
+                Employers
               </p>
-              <h2
-                id="faq-heading"
-                className="mt-1.5 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl"
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                Featured Companies
+              </h2>
+              <p className="mt-1.5 text-sm text-[#475569] sm:text-base">
+                Explore organizations actively hiring across engineering,
+                testing, and advisory teams.
+              </p>
+            </div>
+            <Link
+              href="/companies"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4F46E5] transition hover:text-[#4338CA]"
+            >
+              Browse by company
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredCompanies.map((item) => (
+              <CompanyCard
+                key={item.company}
+                company={item.company}
+                activeRoleCount={item.activeRoleCount}
+                totalRoleCount={item.totalRoleCount}
+                locations={Array.from(item.locations)}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. POPULAR JOB CATEGORIES */}
+      <section className="bg-[#F8FAFC] py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+              Disciplines
+            </p>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+              Popular Job Categories
+            </h2>
+            <p className="mt-1.5 text-sm text-[#475569] sm:text-base">
+              Jump directly into roles matched to your technical domain or career
+              track.
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {JOB_CATEGORIES.map((category) => {
+              const Icon = CATEGORY_ICONS[category.name];
+              return (
+                <CategoryCard
+                  key={category.name}
+                  name={category.name}
+                  description={category.description}
+                  count={categoryCounts.get(category.name) ?? 0}
+                  accentClass={category.accentClass}
+                  icon={<Icon className="h-5 w-5" />}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. LATEST INTERNSHIPS */}
+      <section className="border-y border-[#E2E8F0] bg-[#F1F5F9]/75 py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+                <GraduationCap aria-hidden="true" className="h-3.5 w-3.5" />
+                Students &amp; Freshers
+              </p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                Latest Internships
+              </h2>
+              <p className="mt-1.5 text-sm text-[#475569] sm:text-base">
+                Early-career programs and technical internships to launch your
+                industry experience.
+              </p>
+            </div>
+            <Link
+              href="/jobs?type=Internship"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4F46E5] transition hover:text-[#4338CA]"
+            >
+              Explore internships
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {internships.map((job, idx) => (
+              <JobCard key={job.slug} job={job} index={idx} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. CAREER RESOURCES & ABOUT */}
+      <section id="about" className="bg-[#F8FAFC] py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+                <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
+                Preparation &amp; Guides
+              </p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                Career Resources
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-[#475569] sm:text-base">
+                Practical checklists built around direct hiring workflows — helping
+                students and engineers move from discovery to confident
+                applications.
+              </p>
+            </div>
+            <Link
+              href="/resources"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4F46E5] transition hover:text-[#4338CA]"
+            >
+              View all resources
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {CAREER_RESOURCE_PREVIEWS.map((guide) => (
+              <Link
+                key={guide.href}
+                href={guide.href}
+                className="group flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
               >
+                <div>
+                  <Badge variant="neutral">{guide.tag}</Badge>
+                  <h3 className="mt-3.5 text-lg font-semibold text-[#0F172A] transition group-hover:text-[#4F46E5]">
+                    {guide.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                    {guide.description}
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] transition group-hover:translate-x-0.5">
+                  Read checklist
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          {/* Compact About Strip */}
+          <div className="mt-10 rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-8">
+            <div className="grid gap-6 md:grid-cols-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+                  Why HingeOut
+                </p>
+                <h3 className="mt-1 text-lg font-bold text-[#0F172A]">
+                  Transparent, noise-free career discovery
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                  Every job listing highlights real requirements, skills, and the
+                  verified company application URL.
+                </p>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#4F46E5]">
+                  <Compass aria-hidden="true" className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    Fast discovery &amp; bookmarking
+                  </p>
+                  <p className="mt-1 text-sm text-[#475569]">
+                    Filter by location, experience level, category, and save
+                    shortlisted roles locally without forced sign-ups.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[#16A34A]">
+                  <ShieldCheck aria-hidden="true" className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    Direct employer links
+                  </p>
+                  <p className="mt-1 text-sm text-[#475569]">
+                    Click Apply to land directly on official company hiring portals
+                    such as Microsoft, Rolls-Royce, EY, and HPE.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. JOB UPDATES CTA & FAQ */}
+      <section
+        id="early-access"
+        className="border-t border-[#E2E8F0] bg-[#F1F5F9]/80 py-14 sm:py-18"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-7">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+                Stay Updated
+              </p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                Never miss a verified job or internship drop
+              </h2>
+              <p className="mt-2 mb-6 text-sm leading-relaxed text-[#475569] sm:text-base">
+                Join students and early-career engineers receiving direct email and
+                WhatsApp job alerts tailored to your preferred roles.
+              </p>
+              <EarlyAccessForm />
+            </div>
+
+            <div id="faq" className="lg:col-span-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+                Common Questions
+              </p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">
                 Frequently asked questions
               </h2>
+              <p className="mt-2 mb-6 text-sm leading-relaxed text-[#475569]">
+                Everything you need to know about applying through HingeOut.
+              </p>
+              <FaqAccordion />
             </div>
-          </FadeIn>
-
-          <FadeIn delay={0.08} className="mt-10">
-            <FaqAccordion />
-          </FadeIn>
+          </div>
         </div>
       </section>
     </>
