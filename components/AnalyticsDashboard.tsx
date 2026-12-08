@@ -7,6 +7,7 @@ import {
   Eye,
   Lock,
   LogOut,
+  Mail,
   MousePointerClick,
   RefreshCw,
   Share2,
@@ -20,7 +21,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { AnalyticsSummary, TimeframeKey } from "@/lib/analytics";
-import type { EarlyAccessSignupsSummary } from "@/lib/mongodb";
+import type {
+  EarlyAccessSignupsSummary,
+  NewsletterSubscribersSummary,
+} from "@/lib/mongodb";
+import {
+  NEWSLETTER_FIELD_MAP,
+  NEWSLETTER_FIELD_OPTIONS,
+} from "@/lib/newsletter";
 
 interface AnalyticsApiResponse {
   ok: boolean;
@@ -32,6 +40,7 @@ interface AnalyticsApiResponse {
   needsDoGetSetup?: boolean;
   summary?: AnalyticsSummary;
   signupsSummary?: EarlyAccessSignupsSummary | null;
+  newsletterSummary?: NewsletterSubscribersSummary | null;
 }
 
 const TIMEFRAMES: Array<{ key: TimeframeKey; label: string }> = [
@@ -728,6 +737,125 @@ export function AnalyticsDashboard() {
               <p className="mt-4 rounded-xl border border-[#F1F5F9] bg-[#F8FAFC] p-4 text-sm text-[#475569]">
                 No job alert signups recorded yet in MongoDB. Once visitors submit
                 the form on the homepage, their count and details appear here.
+              </p>
+            )}
+          </section>
+
+          {/* Job Newsletter Popup Subscribers */}
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-semibold text-[#0F172A]">
+                  <Mail aria-hidden="true" className="h-4 w-4 text-[#4F46E5]" />
+                  Newsletter Subscribers (Job Pages)
+                </h2>
+                <p className="mt-1 text-xs text-[#475569]">
+                  Email &amp; field preferences saved from job detail popups in{" "}
+                  <code>hingeout.newsletter_subscribers</code>.
+                </p>
+              </div>
+              <Badge variant="primary">
+                {data?.newsletterSummary?.activeSubscribers ?? 0} active subscribers
+              </Badge>
+            </div>
+
+            {data?.newsletterSummary ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {NEWSLETTER_FIELD_OPTIONS.map((field) => (
+                  <span
+                    key={field.key}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#0F172A]"
+                  >
+                    <span>{field.label}:</span>
+                    <span className="font-semibold text-[#4F46E5]">
+                      {data.newsletterSummary?.fieldCounts[field.key] ?? 0}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+
+            {data?.newsletterSummary &&
+            data.newsletterSummary.recentSubscribers.length > 0 ? (
+              <div
+                className="table-wrapper mt-4 rounded-xl border border-[#E2E8F0]"
+                role="region"
+                aria-label="Job newsletter subscribers"
+                tabIndex={0}
+              >
+                <table className="responsive-table text-sm">
+                  <caption className="sr-only">
+                    Job newsletter subscribers segmented by field
+                  </caption>
+                  <thead className="bg-[#F1F5F9] text-left text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                    <tr>
+                      <th className="px-4 py-3">Email</th>
+                      <th className="px-4 py-3">Fields</th>
+                      <th className="px-4 py-3">Role Type</th>
+                      <th className="px-4 py-3">Source Job</th>
+                      <th className="px-4 py-3 text-right">Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                    {data.newsletterSummary.recentSubscribers.map((sub) => (
+                      <tr key={sub.email} className="hover:bg-[#F8FAFC]">
+                        <td
+                          data-label="Email"
+                          className="px-4 py-3 font-medium text-[#0F172A]"
+                        >
+                          <div>{sub.email}</div>
+                          {sub.status !== "active" ? (
+                            <span className="text-xs text-[#94A3B8]">
+                              ({sub.status})
+                            </span>
+                          ) : null}
+                        </td>
+                        <td data-label="Fields" className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1.5">
+                            {sub.fields.map((fieldKey) => (
+                              <Badge key={fieldKey} variant="secondary">
+                                {NEWSLETTER_FIELD_MAP[fieldKey]?.shortLabel ??
+                                  fieldKey}
+                              </Badge>
+                            ))}
+                          </div>
+                        </td>
+                        <td
+                          data-label="Role Type"
+                          className="px-4 py-3 text-[#475569]"
+                        >
+                          {sub.rolePreference === "internship"
+                            ? "Internships"
+                            : sub.rolePreference === "full_time"
+                              ? "Full-time"
+                              : "Both"}
+                        </td>
+                        <td
+                          data-label="Source Job"
+                          className="px-4 py-3 text-xs text-[#475569]"
+                        >
+                          {sub.sourceJobTitle
+                            ? `${sub.sourceJobTitle} (${sub.sourceCompany})`
+                            : "Direct"}
+                        </td>
+                        <td
+                          data-label="Updated"
+                          className="px-4 py-3 text-right text-xs text-[#94A3B8]"
+                        >
+                          {sub.updatedAt
+                            ? new Date(sub.updatedAt).toLocaleString()
+                            : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl border border-[#F1F5F9] bg-[#F8FAFC] p-4 text-sm text-[#475569]">
+                No newsletter subscribers recorded yet in MongoDB. Once visitors
+                subscribe from a job detail page, they will appear here by
+                field.
               </p>
             )}
           </section>

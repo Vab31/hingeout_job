@@ -9,6 +9,7 @@ import {
 import { createRateLimiter, getClientIp } from "@/lib/api-utils";
 import {
   getEarlyAccessSignupsFromMongo,
+  getNewsletterSubscribersFromMongo,
   getTrackingEventsFromMongo,
   isMongoConfigured,
 } from "@/lib/mongodb";
@@ -231,9 +232,10 @@ export async function GET(request: NextRequest) {
     rawRange && VALID_TIMEFRAMES.has(rawRange) ? rawRange : "30d";
 
   if (isMongoConfigured()) {
-    const [mongoEvents, signupsSummary] = await Promise.all([
+    const [mongoEvents, signupsSummary, newsletterSummary] = await Promise.all([
       getTrackingEventsFromMongo(2500),
       getEarlyAccessSignupsFromMongo(50),
+      getNewsletterSubscribersFromMongo(50),
     ]);
     if (mongoEvents !== null) {
       const summary = summarizeTrackingEvents(mongoEvents, timeframe);
@@ -244,6 +246,7 @@ export async function GET(request: NextRequest) {
         needsDoGetSetup: false,
         summary,
         signupsSummary,
+        newsletterSummary,
       });
     }
   }

@@ -1,10 +1,11 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { Menu, User, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useRef, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AUTH_CHANGE_EVENT } from "@/components/AuthForm";
 import { buttonStyles } from "@/components/ui/Button";
 
 const POPOVER_ID = "mobile-nav-popover";
@@ -71,6 +72,38 @@ function NavbarContent() {
   const searchParams = useSearchParams();
   const typeParam = searchParams.get("type");
   const mobilePopoverRef = useRef<HTMLDivElement>(null);
+  const [signedInName, setSignedInName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadMe = async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (!res.ok) return;
+        const payload = (await res.json()) as {
+          user?: { name?: string } | null;
+        };
+        if (active) {
+          setSignedInName(payload.user?.name ?? null);
+        }
+      } catch {
+        // Ignore transient errors
+      }
+    };
+
+    void loadMe();
+    const onAuthChanged = () => {
+      void loadMe();
+    };
+    window.addEventListener(AUTH_CHANGE_EVENT, onAuthChanged);
+    return () => {
+      active = false;
+      window.removeEventListener(AUTH_CHANGE_EVENT, onAuthChanged);
+    };
+  }, []);
+
+  const firstName = signedInName ? signedInName.split(/\s+/)[0] : null;
 
   const supportsPopover = useSyncExternalStore(
     subscribeNoop,
@@ -128,13 +161,24 @@ function NavbarContent() {
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
-          <Link
-            href="/dashboard"
-            aria-current={pathname.startsWith("/dashboard") ? "page" : undefined}
-            className={buttonStyles({ variant: "ghost", size: "sm" })}
-          >
-            Sign In
-          </Link>
+          {firstName ? (
+            <Link
+              href="/account"
+              aria-current={pathname.startsWith("/account") ? "page" : undefined}
+              className={buttonStyles({ variant: "softPrimary", size: "sm" })}
+            >
+              <User aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>{firstName}</span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              aria-current={pathname.startsWith("/login") ? "page" : undefined}
+              className={buttonStyles({ variant: "ghost", size: "sm" })}
+            >
+              Sign In
+            </Link>
+          )}
           <Link
             href="/#early-access"
             className={buttonStyles({ variant: "primary", size: "sm" })}
@@ -200,11 +244,11 @@ function NavbarContent() {
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#F1F5F9] pt-4">
           <Link
-            href="/dashboard"
+            href={firstName ? "/account" : "/login"}
             onClick={closeMobileMenu}
             className={buttonStyles({ variant: "outline", size: "md", fullWidth: true })}
           >
-            Sign In
+            {firstName ? firstName : "Sign In"}
           </Link>
           <Link
             href="/#early-access"

@@ -1,4 +1,19 @@
 import type { NextRequest } from "next/server";
+import { getJobBySlug } from "@/data/jobs";
+
+export function parseValidJobSlugs(raw: unknown, maxItems = 50): string[] {
+  if (!Array.isArray(raw)) return [];
+  const slugs: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const slug = item.trim().slice(0, 160);
+    if (slug && getJobBySlug(slug) && !slugs.includes(slug)) {
+      slugs.push(slug);
+    }
+    if (slugs.length >= maxItems) break;
+  }
+  return slugs;
+}
 
 export function getClientIp(request: NextRequest): string {
   const forwarded = request.headers.get("x-forwarded-for");

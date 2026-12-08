@@ -15,6 +15,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JobCard } from "@/components/JobCard";
+import { JobNewsletterPrompt } from "@/components/JobNewsletterPrompt";
 import { JobPageTracker } from "@/components/JobPageTracker";
 import { SaveJobButton } from "@/components/SaveJobButton";
 import { ShareButtons } from "@/components/ShareButtons";
@@ -512,6 +513,14 @@ export default async function JobDetailPage({
                 />
               </div>
             </section>
+
+            <JobNewsletterPrompt
+              key={job.slug}
+              jobSlug={job.slug}
+              jobTitle={job.title}
+              company={job.company}
+              category={category}
+            />
           </aside>
         </div>
 

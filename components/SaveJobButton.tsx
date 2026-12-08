@@ -31,6 +31,15 @@ export function SaveJobButton({
       description: `${title} at ${company}`,
       tone: nowSaved ? "success" : "info",
     });
+
+    // Sync to MongoDB if the user is signed in; ignore 401 when browsing anonymously.
+    void fetch("/api/account/jobs", {
+      method: nowSaved ? "PUT" : "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        nowSaved ? { slug, status: "saved", note: "" } : { slug },
+      ),
+    }).catch(() => undefined);
   }
 
   return (

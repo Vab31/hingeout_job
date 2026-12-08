@@ -9,7 +9,7 @@ const EMPTY_SLUGS: string[] = [];
 let cachedRaw: string | null = null;
 let cachedParsed: string[] = EMPTY_SLUGS;
 
-function readSavedSlugs(): string[] {
+export function readSavedSlugs(): string[] {
   if (typeof window === "undefined") return EMPTY_SLUGS;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -29,6 +29,10 @@ function readSavedSlugs(): string[] {
   }
   cachedParsed = EMPTY_SLUGS;
   return EMPTY_SLUGS;
+}
+
+export function replaceSavedSlugs(next: string[]): void {
+  writeSavedSlugs(Array.from(new Set(next)));
 }
 
 function writeSavedSlugs(next: string[]) {
