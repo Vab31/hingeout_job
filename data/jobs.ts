@@ -34,6 +34,26 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "mcafee-golang-python-platform-engineer-bengaluru",
+    title: "Golang / Python Platform Engineer",
+    company: "McAfee",
+    location: "Bengaluru, India",
+    workMode: "Hybrid",
+    type: "Full-time",
+    level: "Mid-level",
+    description:
+      "McAfee is hiring an experienced Golang / Python Platform Engineer in Bengaluru, India (Hybrid). Open to Bachelor's and Master's degree holders ready to build scalable, resilient security platform services with Go and Python. Review the official McAfee Careers listing for complete technical scope, experience requirements, and team details.",
+    requirements: [
+      "Qualifications: Bachelor's / Master's Degree",
+      "Experience: Experienced engineering professionals",
+      "Location: Bengaluru, India (Hybrid)",
+      "Strong hands-on experience building backend or platform services in Golang and Python",
+      "Review the official McAfee Careers posting for full technical qualifications and application instructions",
+    ],
+    applyUrl: "https://careers.mcafee.com/jobs/1989?lang=en-us",
+    postedAt: "2026-12-15",
+  },
+  {
     slug: "cornerstone-intern-pune",
     title: "Intern",
     company: "Cornerstone",

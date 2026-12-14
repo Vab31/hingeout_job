@@ -102,6 +102,7 @@ export function getJobCategory(job: Job): JobCategory {
 }
 
 const KNOWN_SKILLS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
+  { pattern: /\bgolang\b/i, label: "Golang" },
   { pattern: /\bpython\b/i, label: "Python" },
   { pattern: /\bc\+\+/i, label: "C++" },
   { pattern: /\b(?:proficient in .*?\bc\b|\bc\b,|\bc\b\/)/i, label: "C" },
@@ -214,6 +215,13 @@ const KNOWN_COMPANIES: Record<string, CompanyBrandMeta> = {
     textClass: "text-orange-700",
     borderClass: "border-orange-200",
     tagline: "Workforce agility, learning & talent software",
+  },
+  mcafee: {
+    initials: "MC",
+    bgClass: "bg-rose-50",
+    textClass: "text-rose-700",
+    borderClass: "border-rose-200",
+    tagline: "Consumer cybersecurity & cloud platform engineering",
   },
 };
 
