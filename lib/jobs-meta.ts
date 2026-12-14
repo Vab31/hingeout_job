@@ -208,6 +208,13 @@ const KNOWN_COMPANIES: Record<string, CompanyBrandMeta> = {
     borderClass: "border-teal-200",
     tagline: "Industrial automation, infrastructure & enterprise software",
   },
+  cornerstone: {
+    initials: "CS",
+    bgClass: "bg-orange-50",
+    textClass: "text-orange-700",
+    borderClass: "border-orange-200",
+    tagline: "Workforce agility, learning & talent software",
+  },
 };
 
 const PALETTE_FALLBACKS: CompanyBrandMeta[] = [

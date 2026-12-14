@@ -34,6 +34,27 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "cornerstone-intern-pune",
+    title: "Intern",
+    company: "Cornerstone",
+    location: "Pune, India",
+    workMode: "On-site",
+    type: "Internship",
+    level: "Fresher",
+    description:
+      "Cornerstone is hiring freshers for an Internship role in Pune, India. Open to Bachelor's degree graduates looking to kickstart their career with a global workforce agility and talent software company. Review the official Cornerstone Careers requisition for team details, role expectations, and eligibility criteria.",
+    requirements: [
+      "Qualification: Bachelor's Degree",
+      "Experience: Freshers",
+      "Location: Pune, India",
+      "Strong analytical thinking, communication, and eagerness to learn",
+      "Review the official Cornerstone Careers requisition for complete role details and application steps",
+    ],
+    applyUrl:
+      "https://cornerstone.csod.com/ux/ats/careersite/2/home/requisition/11869?c=cornerstone&sq=Intern&lq=Pune%2C%20Maharashtra%2C%20India&pl=ChIJARFGZy6_wjsRQ-Oenb9DjYI&referralToken=3Ca_dG0QUECoxnkOLFcN_A",
+    postedAt: "2026-12-15",
+  },
+  {
     slug: "siemens-software-engineer-associate-noida",
     title: "Software Engineer Associate",
     company: "Siemens",
