@@ -34,6 +34,27 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "deloitte-associate-content-management-bengaluru-hyderabad",
+    title: "Associate - Content Management",
+    company: "Deloitte",
+    location: "Bengaluru / Hyderabad, India",
+    workMode: "Hybrid",
+    type: "Full-time",
+    level: "Fresher",
+    description:
+      "Deloitte USI is hiring an Associate - Content Management across Bengaluru and Hyderabad, India (0–3 years experience). Open to Bachelor's and Master's degree graduates interested in member firm engagement, knowledge and content operations, and stakeholder support. Review the official Deloitte Careers posting for complete eligibility and application details.",
+    requirements: [
+      "Qualifications: Bachelor's / Master's Degree",
+      "Experience: 0–3 Years",
+      "Location: Bengaluru / Hyderabad, India",
+      "Strong written communication, content organization, and stakeholder coordination skills",
+      "Review the official Deloitte Careers posting for complete role responsibilities and eligibility",
+    ],
+    applyUrl:
+      "https://usijobs.deloitte.com/en_US/careersUSI/JobDetail/USI-EH27-Analyst-Member-Firm-Engagement-Hyderabad-Bengaluru/378080",
+    postedAt: "2026-12-15",
+  },
+  {
     slug: "mcafee-golang-python-platform-engineer-bengaluru",
     title: "Golang / Python Platform Engineer",
     company: "McAfee",

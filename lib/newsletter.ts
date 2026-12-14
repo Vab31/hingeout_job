@@ -114,6 +114,7 @@ export function getDefaultNewsletterField(
 
   if (
     titleLower.includes("sales processing") ||
+    titleLower.includes("content management") ||
     titleLower.includes("operations") ||
     titleLower.includes("marketing") ||
     titleLower.includes("hr")

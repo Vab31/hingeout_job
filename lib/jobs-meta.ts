@@ -66,7 +66,8 @@ export function getJobCategory(job: Job): JobCategory {
     haystack.includes("tax") ||
     haystack.includes("consulting") ||
     haystack.includes("advisory") ||
-    haystack.includes("ey")
+    haystack.includes("ey") ||
+    haystack.includes("deloitte")
   ) {
     return "Consulting & Finance";
   }
@@ -222,6 +223,13 @@ const KNOWN_COMPANIES: Record<string, CompanyBrandMeta> = {
     textClass: "text-rose-700",
     borderClass: "border-rose-200",
     tagline: "Consumer cybersecurity & cloud platform engineering",
+  },
+  deloitte: {
+    initials: "DL",
+    bgClass: "bg-lime-50",
+    textClass: "text-lime-700",
+    borderClass: "border-lime-200",
+    tagline: "Global consulting, audit, advisory & digital services",
   },
 };
 
