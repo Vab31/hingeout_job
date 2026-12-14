@@ -43,8 +43,8 @@ const NAV_LINKS: NavLinkItem[] = [
   },
   {
     label: "About",
-    href: "/#about",
-    match: () => false,
+    href: "/about",
+    match: (pathname) => pathname.startsWith("/about"),
   },
 ];
 
@@ -180,10 +180,10 @@ function NavbarContent() {
             </Link>
           )}
           <Link
-            href="/#early-access"
+            href={firstName ? "/jobs" : "/login?mode=register"}
             className={buttonStyles({ variant: "primary", size: "sm" })}
           >
-            Get Started
+            {firstName ? "Explore Jobs" : "Get Started"}
           </Link>
         </div>
 
@@ -251,11 +251,11 @@ function NavbarContent() {
             {firstName ? firstName : "Sign In"}
           </Link>
           <Link
-            href="/#early-access"
+            href={firstName ? "/jobs" : "/login?mode=register"}
             onClick={closeMobileMenu}
             className={buttonStyles({ variant: "primary", size: "md", fullWidth: true })}
           >
-            Get Started
+            {firstName ? "Explore Jobs" : "Get Started"}
           </Link>
         </div>
       </div>

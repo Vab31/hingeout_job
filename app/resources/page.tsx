@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
-import { getCanonicalUrl } from "@/lib/site";
+import { SITE_CONFIG, getCanonicalUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Career Resources & Application Guides",
@@ -182,11 +182,19 @@ export default function CareerResourcesPage() {
                 Browse Jobs
               </Link>
               <Link
-                href="/#early-access"
+                href="/#job-alerts"
                 className={buttonStyles({ variant: "outline", size: "md" })}
               >
                 Get Job Updates
               </Link>
+              <a
+                href={SITE_CONFIG.whatsappChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonStyles({ variant: "softSuccess", size: "md" })}
+              >
+                Join WhatsApp Channel
+              </a>
             </div>
           </div>
         </section>

@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   BookOpen,
   Briefcase,
@@ -10,6 +11,7 @@ import {
   Cpu,
   GraduationCap,
   Layers,
+  MessageCircle,
   Server,
   ShieldCheck,
   Sparkles,
@@ -18,10 +20,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryCard } from "@/components/CategoryCard";
 import { CompanyCard } from "@/components/CompanyCard";
-import { EarlyAccessForm } from "@/components/EarlyAccessForm";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { HeroSearchBar } from "@/components/HeroSearchBar";
 import { JobCard } from "@/components/JobCard";
+import { NewsletterSignupCard } from "@/components/NewsletterSignupCard";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
 import { getActiveJobs, getSortedJobs, isJobExpired } from "@/data/jobs";
@@ -202,11 +204,21 @@ export default function HomePage() {
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
             <Link
-              href="/#early-access"
+              href="/#job-alerts"
               className={buttonStyles({ variant: "outline", size: "lg" })}
             >
               Get Job Updates
             </Link>
+            <a
+              href={SITE_CONFIG.whatsappChannelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonStyles({ variant: "softSuccess", size: "lg" })}
+            >
+              <MessageCircle aria-hidden="true" className="h-4 w-4" />
+              <span>WhatsApp Channel</span>
+              <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+            </a>
           </div>
 
           <ul className="mx-auto mt-8 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-[#475569] sm:text-sm">
@@ -468,7 +480,7 @@ export default function HomePage() {
 
       {/* 6. JOB UPDATES CTA & FAQ */}
       <section
-        id="early-access"
+        id="job-alerts"
         className="border-t border-[#E2E8F0] bg-[#F1F5F9]/80 py-14 sm:py-18"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -481,10 +493,10 @@ export default function HomePage() {
                 Never miss a verified job or internship drop
               </h2>
               <p className="mt-2 mb-6 text-sm leading-relaxed text-[#475569] sm:text-base">
-                Join students and early-career engineers receiving direct email and
-                WhatsApp job alerts tailored to your preferred roles.
+                Pick your field (Tech, Finance, or Non-Tech) for email job alerts
+                or join our WhatsApp Channel for instant updates.
               </p>
-              <EarlyAccessForm />
+              <NewsletterSignupCard />
             </div>
 
             <div id="faq" className="lg:col-span-5">

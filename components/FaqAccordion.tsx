@@ -19,7 +19,7 @@ const FAQS: ReadonlyArray<{ question: string; answer: string }> = [
   {
     question: "How do I get notified about new jobs and internships?",
     answer:
-      "Use the Job Updates form on this page and choose whether you want alerts for internships, full-time roles, or both.",
+      "Subscribe to the Job Alerts newsletter by field (Tech, Finance, Non-Tech, or Product & Design) or join our official WhatsApp Channel for instant updates when new openings drop.",
   },
 ];
 

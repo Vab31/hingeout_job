@@ -78,17 +78,32 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#about" className="transition hover:text-[#4F46E5]">
+                  <Link href="/about" className="transition hover:text-[#4F46E5]">
                     About HingeOut
                   </Link>
                 </li>
                 <li>
+                  <Link href="/contact" className="transition hover:text-[#4F46E5]">
+                    Contact Us
+                  </Link>
+                </li>
+                <li>
                   <Link
-                    href="/#early-access"
+                    href="/#job-alerts"
                     className="transition hover:text-[#4F46E5]"
                   >
                     Job Alerts
                   </Link>
+                </li>
+                <li>
+                  <a
+                    href={SITE_CONFIG.whatsappChannelUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition hover:text-[#16A34A]"
+                  >
+                    WhatsApp Channel
+                  </a>
                 </li>
                 <li>
                   <Link href="/#faq" className="transition hover:text-[#4F46E5]">
@@ -100,9 +115,22 @@ export function Footer() {
 
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
-                Platform
+                Legal &amp; Platform
               </h2>
               <ul className="mt-3.5 space-y-2.5 text-sm text-[#475569]">
+                <li>
+                  <Link
+                    href="/privacy-policy"
+                    className="transition hover:text-[#4F46E5]"
+                  >
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="transition hover:text-[#4F46E5]">
+                    Terms of Service
+                  </Link>
+                </li>
                 <li>
                   <Link href="/dashboard" className="transition hover:text-[#4F46E5]">
                     Analytics Sign In
@@ -111,11 +139,6 @@ export function Footer() {
                 <li>
                   <Link href="/sitemap.xml" className="transition hover:text-[#4F46E5]">
                     Sitemap
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/robots.txt" className="transition hover:text-[#4F46E5]">
-                    Robots.txt
                   </Link>
                 </li>
                 <li>
@@ -135,9 +158,23 @@ export function Footer() {
           <p className="text-[#475569]">
             © {year} {SITE_CONFIG.name}. Verified opportunities &amp; career discovery.
           </p>
-          <p className="text-[#475569]">
-            Direct company application links — zero broker friction.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[#475569]">
+            <Link href="/about" className="transition hover:text-[#4F46E5]">
+              About
+            </Link>
+            <Link href="/contact" className="transition hover:text-[#4F46E5]">
+              Contact
+            </Link>
+            <Link
+              href="/privacy-policy"
+              className="transition hover:text-[#4F46E5]"
+            >
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="transition hover:text-[#4F46E5]">
+              Terms of Service
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
