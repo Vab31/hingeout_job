@@ -34,6 +34,30 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "bhel-engineer-executive-supervisor-trainee-pan-india",
+    title: "Engineer, Executive & Supervisor Trainee",
+    company: "Bharat Heavy Electricals Limited (BHEL)",
+    location: "Pan India (BHEL units & power sector sites)",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Fresher",
+    salary: "ET approx. ₹12 LPA CTC | ST approx. ₹7.5 LPA CTC",
+    description:
+      "Bharat Heavy Electricals Limited (BHEL), a Maharatna PSU, is hiring freshers for 415 Trainee vacancies across Pan India—200 Engineer/Executive Trainee (ET) posts and 215 Supervisor Trainee (ST) posts at BHEL units and power sector sites. Apply online before 28 Dec 2026, 11:45 PM.",
+    requirements: [
+      "Engineer/Executive Trainee (200 posts): BE/BTech, CA/CMA, or Graduation + HR PG",
+      "Supervisor Trainee (215 posts): Diploma in Engineering, BBA/BSW/BMS, or BCom with 65%",
+      "Experience: Freshers",
+      "Core Skills: Core discipline knowledge, Aptitude, Reasoning, and English",
+      "Location: Pan India (BHEL units & power sector sites)",
+      "Application Deadline: 28 Dec 2026, 11:45 PM",
+    ],
+    applyUrl:
+      "https://cdn.digialm.com/EForms/configuredHtml/33192/103379/HHccs0RNZAobMPyMcO/Index.html",
+    postedAt: "2026-12-15",
+    expiresAt: "2026-12-28",
+  },
+  {
     slug: "deloitte-associate-content-management-bengaluru-hyderabad",
     title: "Associate - Content Management",
     company: "Deloitte",

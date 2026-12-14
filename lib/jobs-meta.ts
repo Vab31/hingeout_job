@@ -55,7 +55,8 @@ export function getJobCategory(job: Job): JobCategory {
     haystack.includes("can") ||
     haystack.includes("building automation") ||
     haystack.includes("controls") ||
-    haystack.includes("testing")
+    haystack.includes("testing") ||
+    haystack.includes("bhel")
   ) {
     return "Embedded & Systems";
   }
@@ -230,6 +231,13 @@ const KNOWN_COMPANIES: Record<string, CompanyBrandMeta> = {
     textClass: "text-lime-700",
     borderClass: "border-lime-200",
     tagline: "Global consulting, audit, advisory & digital services",
+  },
+  "bharat heavy electricals limited (bhel)": {
+    initials: "BH",
+    bgClass: "bg-sky-50",
+    textClass: "text-sky-700",
+    borderClass: "border-sky-200",
+    tagline: "Maharatna PSU engineering & power systems leader",
   },
 };
 
