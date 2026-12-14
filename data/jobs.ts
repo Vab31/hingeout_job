@@ -34,6 +34,27 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "siemens-software-engineer-associate-noida",
+    title: "Software Engineer Associate",
+    company: "Siemens",
+    location: "Noida, India",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Fresher",
+    description:
+      "Siemens is hiring for a full-time Software Engineer Associate in Noida, India (0–2 years experience). Open to Bachelor's and Master's degree graduates looking to build reliable software solutions with a global technology and engineering leader. Check the official Siemens Careers posting for complete role responsibilities and eligibility details.",
+    requirements: [
+      "Qualifications: Bachelor's / Master's Degree",
+      "Experience: 0–2 Years",
+      "Location: Noida, India",
+      "Strong software engineering fundamentals, coding skills, and analytical problem-solving",
+      "Review the official Siemens Careers posting for full technical requirements and application steps",
+    ],
+    applyUrl:
+      "https://jobs.siemens.com/en_US/externaljobs/JobDetail/532382?ste_sid=25f074069fb9c26f75a42cdbcb275919",
+    postedAt: "2026-12-15",
+  },
+  {
     slug: "microsoft-software-engineer-ii",
     title: "Software Engineer II",
     company: "Microsoft",

@@ -201,6 +201,13 @@ const KNOWN_COMPANIES: Record<string, CompanyBrandMeta> = {
     borderClass: "border-emerald-200",
     tagline: "Edge-to-cloud infrastructure & enterprise networking",
   },
+  siemens: {
+    initials: "SI",
+    bgClass: "bg-teal-50",
+    textClass: "text-teal-700",
+    borderClass: "border-teal-200",
+    tagline: "Industrial automation, infrastructure & enterprise software",
+  },
 };
 
 const PALETTE_FALLBACKS: CompanyBrandMeta[] = [
