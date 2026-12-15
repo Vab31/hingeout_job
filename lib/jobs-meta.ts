@@ -56,7 +56,8 @@ export function getJobCategory(job: Job): JobCategory {
     haystack.includes("building automation") ||
     haystack.includes("controls") ||
     haystack.includes("testing") ||
-    haystack.includes("bhel")
+    haystack.includes("bhel") ||
+    haystack.includes("rockwell")
   ) {
     return "Embedded & Systems";
   }
@@ -67,6 +68,7 @@ export function getJobCategory(job: Job): JobCategory {
     haystack.includes("tax") ||
     haystack.includes("consulting") ||
     haystack.includes("advisory") ||
+    haystack.includes("business analyst") ||
     haystack.includes("ey") ||
     haystack.includes("deloitte")
   ) {
@@ -238,6 +240,34 @@ const KNOWN_COMPANIES: Record<string, CompanyBrandMeta> = {
     textClass: "text-sky-700",
     borderClass: "border-sky-200",
     tagline: "Maharatna PSU engineering & power systems leader",
+  },
+  amazon: {
+    initials: "AZ",
+    bgClass: "bg-amber-50",
+    textClass: "text-amber-700",
+    borderClass: "border-amber-200",
+    tagline: "Global cloud, e-commerce & distributed systems",
+  },
+  cognizant: {
+    initials: "CG",
+    bgClass: "bg-blue-50",
+    textClass: "text-[#2563EB]",
+    borderClass: "border-blue-200",
+    tagline: "Digital engineering, data & enterprise IT services",
+  },
+  infosys: {
+    initials: "IN",
+    bgClass: "bg-indigo-50",
+    textClass: "text-[#4F46E5]",
+    borderClass: "border-indigo-200",
+    tagline: "Global digital consulting & technology services",
+  },
+  "rockwell automation": {
+    initials: "RA",
+    bgClass: "bg-rose-50",
+    textClass: "text-rose-700",
+    borderClass: "border-rose-200",
+    tagline: "Industrial automation & smart manufacturing systems",
   },
 };
 

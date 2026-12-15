@@ -34,6 +34,89 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "amazon-software-development-engineer-intern-india",
+    title: "Software Development Engineer Intern",
+    company: "Amazon",
+    location: "Bengaluru / Hyderabad / New Delhi / Pune / Chennai, India",
+    workMode: "On-site",
+    type: "Internship",
+    level: "Fresher",
+    description:
+      "Amazon is inviting applications from fresh Bachelor's and Master's degree students for the Software Development Engineer (SDE) Intern role across Bengaluru, Hyderabad, New Delhi, Pune, and Chennai, India. Work with engineering teams on large-scale distributed systems and customer-facing products.",
+    requirements: [
+      "Qualification: Bachelor's / Master's Degree",
+      "Experience: Freshers",
+      "Locations: Bengaluru, Hyderabad, New Delhi, Pune, and Chennai, India",
+      "Strong problem-solving skills, data structures & algorithms, and object-oriented programming fundamentals",
+      "Review the official Amazon Jobs listing for complete role requirements and application instructions",
+    ],
+    applyUrl: "https://atoz.amazon/en-us/jobs/job/10627794",
+    postedAt: "2026-12-15",
+  },
+  {
+    slug: "cognizant-data-scientist-hyderabad",
+    title: "Data Scientist",
+    company: "Cognizant",
+    location: "Hyderabad, India",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Fresher",
+    description:
+      "Cognizant is hiring a Data Scientist in Hyderabad, India, open to both freshers and experienced candidates with Bachelor's or Master's degrees. Work on applied analytics, statistical modeling, and machine learning solutions for enterprise clients.",
+    requirements: [
+      "Qualification: Bachelor's / Master's Degree",
+      "Experience: Freshers / Experienced",
+      "Location: Hyderabad, India",
+      "Strong foundation in data science, statistical analysis, Python/SQL, and machine learning workflows",
+      "Review the official Cognizant Careers posting for full eligibility and technical qualifications",
+    ],
+    applyUrl:
+      "https://careers.cognizant.com/india-en/jobs/20000407988/data-scientist/",
+    postedAt: "2026-12-15",
+  },
+  {
+    slug: "infosys-business-analyst-pan-india",
+    title: "Business Analyst",
+    company: "Infosys",
+    location: "PAN India",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Fresher",
+    description:
+      "Infosys is hiring a Business Analyst across PAN India, open to freshers and experienced professionals holding a Bachelor's or Master's degree. Bridge business requirements and technology delivery across enterprise transformation engagements.",
+    requirements: [
+      "Qualification: Bachelor's / Master's Degree",
+      "Experience: Freshers / Experienced",
+      "Location: PAN India",
+      "Strong analytical thinking, requirement gathering, documentation, and stakeholder communication skills",
+      "Review the official Infosys Careers posting for complete job description and eligibility",
+    ],
+    applyUrl:
+      "https://career.infosys.com/jobdesc?jobReferenceCode=INFSYS-EXTERNAL-256970&sourceId=1",
+    postedAt: "2026-12-15",
+  },
+  {
+    slug: "rockwell-automation-trainee-chennai",
+    title: "Trainee",
+    company: "Rockwell Automation",
+    location: "Chennai, India",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Fresher",
+    description:
+      "Rockwell Automation is hiring freshers for a Trainee role in Chennai, India. Open to Bachelor's and Master's degree graduates looking to start their career with a global leader in industrial automation and digital transformation.",
+    requirements: [
+      "Qualifications: Bachelor's / Master's Degree",
+      "Experience: Freshers",
+      "Location: Chennai, India",
+      "Strong engineering or technical fundamentals, problem-solving skills, and eagerness to learn",
+      "Review the official Rockwell Automation Careers listing for complete eligibility and role details",
+    ],
+    applyUrl:
+      "https://rockwellautomation.wd1.myworkdayjobs.com/en-US/External_Rockwell_Automation/job/Trainee_R26-8630-1?locationCountry=c4f78be1a8f14da0ab49ce1162348a5e",
+    postedAt: "2026-12-15",
+  },
+  {
     slug: "bhel-engineer-executive-supervisor-trainee-pan-india",
     title: "Engineer, Executive & Supervisor Trainee",
     company: "Bharat Heavy Electricals Limited (BHEL)",
