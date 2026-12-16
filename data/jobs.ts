@@ -34,6 +34,28 @@ export interface Job {
  */
 export const jobs: Job[] = [
   {
+    slug: "infosys-systems-engineer-2027-batch-pan-india",
+    title: "Systems Engineer (SE) | 2027 Batch",
+    company: "Infosys",
+    location: "Pan India",
+    workMode: "On-site",
+    type: "Full-time",
+    level: "Fresher",
+    salary: "₹4 – 7 LPA",
+    description:
+      "Infosys Mega Off-Campus Drive 2027 is inviting campus registrations for the Systems Engineer (SE) role across Pan India for 2027 batch freshers (BE/BTech/ME/MTech/MCA/MSc with 60% throughout). Note: Submit the official Infosys campus registration form and also inform your college TPO.",
+    requirements: [
+      "Eligibility: BE / BTech / ME / MTech / MCA / MSc (2027 batch)",
+      "Academic Criteria: 60% throughout",
+      "Experience: Freshers",
+      "Compensation: ₹4 to 7 LPA",
+      "Location: Pan India",
+      "Important Note: Campus registration link — also inform your college Training & Placement Office (TPO)",
+    ],
+    applyUrl: "https://surveys.infosysapps.com/r/a/SEcampusregistration2027batch",
+    postedAt: "2026-12-16",
+  },
+  {
     slug: "amazon-software-development-engineer-intern-india",
     title: "Software Development Engineer Intern",
     company: "Amazon",
